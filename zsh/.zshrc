@@ -105,7 +105,7 @@ if command -v vim >/dev/null; then
     # disable coc
     alias cvim="OSTYPE=msys vim"
     # lite vim
-    alias lvim='vim -u "${XDG_CONFIG_HOME:-$HOME/.config}/vim/lite.vimrc"'
+    alias lvim='vim -u "$HOME/.config/vim/lite.vimrc"'
 fi
 
 # git extension alias
