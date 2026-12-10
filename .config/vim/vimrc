@@ -28,10 +28,14 @@ let g:ssh_session = $SSH_CONNECTION
 " 配置文件
 let g:my_vimrc = substitute(expand('<sfile>'), '\\', '/', 'g')
 
-" vim 版本是否支持 python3
-let g:my_has_python3 = 0
+" Vim 内嵌的 Python 是否可用且至少为 3.11
+let g:my_has_python3_11 = 0
 if has('python3')
-    let g:my_has_python3 = 1
+    try
+        let g:my_has_python3_11 = py3eval("int(__import__('sys').version_info >= (3, 11))")
+    catch
+        " Python 支持可能已编译进 Vim，但无法在运行时加载。
+    endtry
 endif
 
 " Rg 是否可用
@@ -50,17 +54,6 @@ endif
 let g:my_has_hymt = 0
 if executable('hymt')
     let g:my_has_hymt = 1
-endif
-
-" 是否启用 vim-snipmate 代码片段引擎
-let g:my_vim_snipmate_enable = 0
-" 是否启用 ultisnips 代码片段引擎
-let g:my_ultisnips_enable = 0
-" 默认使用 ultisnips，如果 python3 不支持，使用 vim-snipmate 替代
-if g:my_has_python3
-    let g:my_ultisnips_enable = 1
-else
-    let g:my_vim_snipmate_enable = 1
 endif
 
 " 是否启用了 tagbar, 依赖 ctags
@@ -248,18 +241,16 @@ Plug 'masukomi/vim-markdown-folding'
 " Markdown 表格支持
 Plug 'dhruvasagar/vim-table-mode'
 
-" ultisnips 代码引擎, 需要支持 python3 的编译版本
+" UltiSnips 需要 Python 3.11 或更高版本。
+let g:my_ultisnips_enable = g:my_has_python3_11
+let g:my_vim_snipmate_enable = !g:my_ultisnips_enable
 if g:my_ultisnips_enable
     Plug 'SirVer/ultisnips'
-    Plug 'honza/vim-snippets'
-endif
-
-" vim-snipmate 代码引擎
-if g:my_vim_snipmate_enable
+else
     Plug 'garbas/vim-snipmate'
     Plug 'MarcWeber/vim-addon-mw-utils'
-    Plug 'honza/vim-snippets'
 endif
+Plug 'honza/vim-snippets'
 
 " 翻译插件
 if g:my_has_hymt
@@ -620,17 +611,11 @@ if g:my_coc_enable
     autocmd VimLeave * if get(g:, 'coc_process_pid', 0) | call system('kill -9 -' . g:coc_process_pid) | endif
 endif
 
-" ultisnips 配置
+" UltiSnips 配置
 if g:my_ultisnips_enable
-    if g:my_coc_enable
-        let g:UltiSnipsExpandTrigger="<c-j>"
-        let g:UltiSnipsJumpForwardTrigger="<c-j>"
-        let g:UltiSnipsJumpBackwardTrigger="<c-k>"
-    else
-        let g:UltiSnipsExpandTrigger="<tab>"
-        let g:UltiSnipsJumpForwardTrigger="<tab>"
-        let g:UltiSnipsJumpBackwardTrigger="<s-tab>"
-    endif
+    let g:UltiSnipsExpandTrigger = g:my_coc_enable ? '<c-j>' : '<tab>'
+    let g:UltiSnipsJumpForwardTrigger = g:UltiSnipsExpandTrigger
+    let g:UltiSnipsJumpBackwardTrigger = g:my_coc_enable ? '<c-k>' : '<s-tab>'
 endif
 
 " vim-snipmate 配置
