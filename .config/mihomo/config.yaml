@@ -1,0 +1,270 @@
+# ══════════════════════════════════════════════════════════════
+# Mihomo 最小可用配置
+# ══════════════════════════════════════════════════════════════
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: warning
+ipv6: false
+find-process-mode: strict
+unified-delay: true
+tcp-concurrent: true
+global-client-fingerprint: chrome
+
+external-controller: 127.0.0.1:9090
+external-ui: ui
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+geox-url:
+  geoip:   "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat"
+  geosite: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat"
+
+# ── TUN
+tun:
+  enable: true
+  stack: mixed
+  device: mihomo
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: false
+  mtu: 1500
+
+# ── DNS
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  ipv6: false
+  prefer-h3: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "ping.archlinux.org"
+    - "*.lan"
+    - "*.local"
+    - "+.stun.*.*"
+  proxy-server-nameserver:
+    - https://223.5.5.5/dns-query
+  nameserver:
+    - system
+    - https://223.5.5.5/dns-query
+    - https://doh.pub/dns-query
+
+# ── 嗅探
+sniffer:
+  enable: true
+  sniff:
+    HTTP:  { ports: [80, 8080-8880], override-destination: true }
+    TLS:   { ports: [443, 8443] }
+    QUIC:  { ports: [443, 8443] }
+
+# ── 机场订阅
+# 示例保留一个提供商，私人订阅通过 sctl 补丁部署。
+proxy-providers:
+  provider1:
+    type: http
+    url: "<SUBSCRIPTION_URL>"
+    interval: 86400
+    path: ./proxy_providers/provider1.yaml
+    filter: "^(?!.*(剩余|到期|官网|免费|试用|套餐|重置|过期|流量|时间|邮箱|客服|订阅)).*$"
+    health-check: { enable: true, url: "https://www.gstatic.com/generate_204", interval: 300, timeout: 4000, lazy: true, expected-status: 204 }
+
+# ── 代理组
+proxy-groups:
+  - name: "节点选择"
+    type: select
+    proxies: ["自动选择", "手动选择", DIRECT]
+
+  - name: "自动选择"
+    type: url-test
+    include-all-providers: true
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "手动选择"
+    type: select
+    include-all-providers: true
+
+  # GitHub 的 Release、源码包和 Git LFS 共用同一策略组。
+  # 默认按 GitHub 本身测速；可切换到 GitHub 手动或通用节点选择。
+  - name: "GitHub"
+    type: select
+    proxies: ["GitHub 自动", "GitHub 手动", "节点选择"]
+
+  - name: "GitHub 手动"
+    type: select
+    include-all-providers: true
+
+  - name: "GitHub 自动"
+    type: url-test
+    include-all-providers: true
+    url: "https://github.com"
+    expected-status: 200
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  # AIGC 按地区筛选节点，并在各地区内自动选择低延迟节点。
+  - name: "AIGC"
+    type: select
+    proxies: ["AI 节点自动", "新加坡自动", "日本自动", "美国自动", "台湾自动", "越南自动", "泰国自动", "菲律宾自动"]
+
+  - name: "AI 节点自动"
+    type: url-test
+    include-all-providers: true
+    filter: '(?i)ChatGPT|\bAI\b'
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "新加坡自动"
+    type: url-test
+    include-all-providers: true
+    filter: "(?i)新加坡|Singapore|🇸🇬"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "日本自动"
+    type: url-test
+    include-all-providers: true
+    filter: "(?i)日本|Japan|🇯🇵"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "美国自动"
+    type: url-test
+    include-all-providers: true
+    filter: "(?i)美国|United States|USA|🇺🇸"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "台湾自动"
+    type: url-test
+    include-all-providers: true
+    filter: "(?i)台湾|Taiwan|TW|🇹🇼"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "越南自动"
+    type: url-test
+    include-all-providers: true
+    filter: '(?i)越南|Vietnam|\bVN\b|🇻🇳'
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "泰国自动"
+    type: url-test
+    include-all-providers: true
+    filter: '(?i)泰国|Thailand|\bTH\b|🇹🇭'
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "菲律宾自动"
+    type: url-test
+    include-all-providers: true
+    filter: '(?i)菲律宾|Philippines|\bPH\b|🇵🇭'
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 200
+    max-failed-times: 2
+
+  - name: "兜底策略"
+    type: select
+    proxies: ["节点选择", DIRECT]
+
+# ── 远程规则集
+rule-providers:
+  bing:
+    type: http
+    behavior: classical
+    format: yaml
+    path: ./ruleset/bing.yaml
+    url: "https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Bing/Bing.yaml"
+    interval: 86400
+
+  copilot:
+    type: http
+    behavior: classical
+    format: yaml
+    path: ./ruleset/copilot.yaml
+    url: "https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"
+    interval: 86400
+
+  antigravity:
+    type: http
+    behavior: classical
+    format: yaml
+    path: ./ruleset/antigravity.yaml
+    url: "https://testingcf.jsdelivr.net/gh/Floatingcloud01/clash-rules-antigravity@main/antigravity.yaml"
+    interval: 86400
+
+  bard:
+    type: http
+    behavior: classical
+    format: yaml
+    path: ./ruleset/bard.yaml
+    url: "https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/BardAI/BardAI.yaml"
+    interval: 86400
+
+  openai:
+    type: http
+    behavior: classical
+    format: yaml
+    path: ./ruleset/openai.yaml
+    url: "https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml"
+    interval: 86400
+
+  claude:
+    type: http
+    behavior: classical
+    format: yaml
+    path: ./ruleset/claude.yaml
+    url: "https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Claude/Claude.yaml"
+    interval: 86400
+
+# ── 路由规则
+rules:
+  - DOMAIN,localhost,DIRECT
+  # Antigravity IDE、语言服务和 CLI 的外部连接优先使用 AIGC。
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - PROCESS-PATH,/opt/Antigravity/antigravity,AIGC
+  - PROCESS-PATH,/opt/Antigravity/resources/bin/language_server,AIGC
+  - PROCESS-PATH,/usr/bin/agy,AIGC
+  # 必须位于中国直连规则之前，覆盖网页、API、源码下载、Release CDN、LFS 和 Actions。
+  - DOMAIN-SUFFIX,github.com,GitHub
+  - DOMAIN-SUFFIX,githubusercontent.com,GitHub
+  - DOMAIN-SUFFIX,githubassets.com,GitHub
+  - DOMAIN-SUFFIX,githubapp.com,GitHub
+  - DOMAIN-SUFFIX,githubstatus.com,GitHub
+  - DOMAIN-KEYWORD,opencode,AIGC
+  - RULE-SET,bing,AIGC
+  - RULE-SET,copilot,AIGC
+  - RULE-SET,antigravity,AIGC
+  - RULE-SET,bard,AIGC
+  - RULE-SET,openai,AIGC
+  - RULE-SET,claude,AIGC
+  - GEOSITE,CN,DIRECT
+  - GEOIP,LAN,DIRECT,no-resolve
+  - GEOIP,CN,DIRECT
+  - MATCH,兜底策略
