@@ -345,11 +345,7 @@ auth       optional    pam_gnome_keyring.so
 session    optional    pam_gnome_keyring.so auto_start
 ```
 
-如果登录日志显示 PAM 已解锁，但会话中有两个 `gnome-keyring-daemon` 进程且应用仍无法使用密钥环，运行 `cctl apply gnome-keyring` 部署用户 D-Bus 配置，让 Secret Service 统一由 `gnome-keyring-daemon.service` 提供。部署后，在登录会话中执行下面的命令重新加载 D-Bus 配置，再完成一次完整注销和密码登录。若有其他会话让用户服务继续运行，可在保存工作后重启。
-
-```bash
-busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig
-```
+Secret Service 的 D-Bus 启动配置由 `gnome-keyring` 软件包提供，位于 `/usr/share/dbus-1/services/org.freedesktop.secrets.service`。
 
 ### Niri 会话中的 Secret Portal
 
