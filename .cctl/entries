@@ -15,4 +15,4 @@ swayidle|.config/swayidle|~/.config/swayidle|swayidle|||
 swaylock|.config/swaylock|~/.config/swaylock|swaylock|||
 typora|.config/Typora/themes|~/.config/Typora/themes|typora|||
 autossh-rdp-tunnel|.config/systemd/user/autossh-rdp-tunnel.service|~/.config/systemd/user/autossh-rdp-tunnel.service|autossh|||
-fcitx5-themes|.local/share/fcitx5/themes|~/.local/share/fcitx5/themes|fcitx5|||
+fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|fcitx5|.cctl/hooks/fcitx5-pre.sh||
