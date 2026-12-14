@@ -152,3 +152,19 @@ sethandler <C-X> a:vim
 sethandler <C-Y> a:vim
 sethandler <C-[> a:vim
 sethandler <C-]> a:vim
+
+" hymt translation: lowercase is forward, uppercase is reverse.
+nmap <leader>hl <Action>(Hymt.PreviewForward)
+xmap <leader>hl <Action>(Hymt.PreviewForward)
+nmap <leader>hL <Action>(Hymt.PreviewReverse)
+xmap <leader>hL <Action>(Hymt.PreviewReverse)
+nmap <leader>hw <Action>(Hymt.WordForward)
+nmap <leader>hW <Action>(Hymt.WordReverse)
+nmap <leader>hy <Action>(Hymt.CopyForward)
+xmap <leader>hy <Action>(Hymt.CopyForward)
+nmap <leader>hY <Action>(Hymt.CopyReverse)
+xmap <leader>hY <Action>(Hymt.CopyReverse)
+nmap <leader>hr <Action>(Hymt.ReplaceForward)
+xmap <leader>hr <Action>(Hymt.ReplaceForward)
+nmap <leader>hR <Action>(Hymt.ReplaceReverse)
+xmap <leader>hR <Action>(Hymt.ReplaceReverse)

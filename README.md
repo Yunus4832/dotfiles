@@ -104,6 +104,7 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 |----------|----------------------|------------------------------|
 | Shell    | `zsh`                | oh-my-zsh 配置               |
 | 编辑器   | `vim`                | 插件化配置                   |
+| 编辑器   | `ideavim`            | JetBrains IdeaVim 配置       |
 | 终端复用 | `tmux`               | 终端会话管理                 |
 | 版本管理 | `git`                | 全局 Git 配置                |
 | WM       | `niri`               | Wayland 卷轴式平铺窗口管理器 |

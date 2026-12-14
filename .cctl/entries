@@ -1,4 +1,5 @@
 vim|.config/vim|~/.config/vim|vim|||
+ideavim|ideavim/.ideavimrc|~/.ideavimrc||||
 tmux|tmux/.tmux.conf|~/.tmux.conf|tmux|||
 tmux-local|tmux-local/.tmux.conf.local|~/.tmux.conf.local|tmux|||
 zsh|zsh/.zshrc|~/.zshrc|zsh|||
