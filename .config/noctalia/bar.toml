@@ -34,3 +34,8 @@ peek = true
 [widget.ram]
 type = "sysmon"
 stat = "ram_pct"
+
+[widget.media]
+type = "media"
+hide_when_no_media = true
+hide_when_idle = true
