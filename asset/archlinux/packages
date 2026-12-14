@@ -51,6 +51,12 @@ qemu-ui-curses
 flatpak
 niri
 noctalia
+pipewire
+pipewire-audio
+pipewire-pulse
+pipewire-alsa
+wireplumber
+bluez
 xdg-desktop-portal
 xdg-user-dirs
 xdg-desktop-portal-gtk

@@ -18,20 +18,20 @@ cd ~/dotfiles
 ## 命令
 
 ```bash
-./bin/cctl ls                                # 列出配置项
-./bin/cctl apply foot                        # 部署指定的通用配置项
-./bin/cctl update foot                       # apply 的别名；仓库 → 配置目录
-./bin/cctl apply vim                         # 部署到 ~/.config/vim
-./bin/cctl apply --all                       # 部署全部注册的配置项
-./bin/cctl restore archlinux                 # Arch 系用 pacman/paru 安装基础软件包
-./bin/cctl restore oh-my-zsh                 # 使用仓库附带脚本安装 Oh My Zsh
+./bin/cctl ls                                     # 列出配置项
+./bin/cctl apply foot                             # 部署指定的通用配置项
+./bin/cctl update foot                            # apply 的别名；仓库 → 配置目录
+./bin/cctl apply vim                              # 部署到 ~/.config/vim
+./bin/cctl apply --all                            # 部署全部注册的配置项
+./bin/cctl restore archlinux                      # Arch 系用 pacman/paru 安装基础软件包
+./bin/cctl restore oh-my-zsh                      # 使用仓库附带脚本安装 Oh My Zsh
 ./bin/cctl add NAME SOURCE [TARGET] [PACKAGE...]
-./bin/cctl hook NAME pre|post SCRIPT         # 注册应用前或应用后的脚本
-./bin/cctl hook NAME pre|post --remove       # 取消对应的 hook
-./bin/cctl remove NAME                       # 从仓库移除配置项及其源文件，不删除已部署文件
-./bin/cctl push 'Update configurations'      # 提交并推送
-./bin/cctl pull                              # 拉取远端变更
-./bin/cctl compact                           # 压缩为一个提交并强制推送
+./bin/cctl hook NAME pre|post SCRIPT              # 注册应用前或应用后的脚本
+./bin/cctl hook NAME pre|post --remove            # 取消对应的 hook
+./bin/cctl remove NAME                            # 从仓库移除配置项及其源文件，不删除已部署文件
+./bin/cctl push 'Update configurations'           # 提交并推送
+./bin/cctl pull                                   # 拉取远端变更
+./bin/cctl compact                                # 压缩为一个提交并强制推送
 ```
 
 ## 安装命令与补全

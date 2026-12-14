@@ -7,15 +7,6 @@ clipboard_enabled = false
 control_center_placement = "floating"
 control_center_position = "center"
 
-[shell.launcher]
-layout = "simple"
-categories = false
-compact = false
-app_grid = false
-show_icons = true
-show_app_origin_indicator = false
-show_app_actions = false
-
 [theme]
 source = "custom"
 custom_palette = "RoundedGray"

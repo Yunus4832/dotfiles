@@ -166,6 +166,25 @@ sudo pacman -Syuu
 | `wl-clipboard` | Wayland 剪切板 |
 | `wtype` | Wayland 键盘模拟器 |
 
+### 音频与蓝牙
+
+| 软件包 | 说明 |
+|--------|------|
+| `pipewire` | 多媒体服务 |
+| `pipewire-audio` | 音频设备和蓝牙音频支持 |
+| `pipewire-pulse` | 为使用 PulseAudio 接口的应用提供兼容服务 |
+| `pipewire-alsa` | 将 ALSA 应用的默认音频输出接入 PipeWire |
+| `wireplumber` | 管理音频设备、默认输出和路由 |
+| `bluez` | 蓝牙系统服务 |
+
+从 PulseAudio 迁移时，先检查是否安装了 `pulseaudio-bluetooth`。如果它阻止替换 `pulseaudio`，先卸载该扩展，再安装清单中的音频包。安装时确认用 `pipewire-pulse` 替换 `pulseaudio`，注销后重新登录，用 `wpctl status` 检查输出设备。
+
+`cctl restore archlinux` 只安装软件包。有蓝牙控制器的设备还需要启用服务：
+
+```bash
+sudo systemctl enable --now bluetooth.service
+```
+
 ### 输入法
 
 | 软件包 | 说明 |
