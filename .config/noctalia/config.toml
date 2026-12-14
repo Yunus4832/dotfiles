@@ -6,6 +6,8 @@ clipboard_enabled = false
 [shell.panel]
 control_center_placement = "floating"
 control_center_position = "center"
+wallpaper_placement = "floating"
+wallpaper_position = "center"
 
 [theme]
 source = "custom"
