@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Preview or save the active Niri outputs without editing the shared config."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+
+def snapshot():
+    outputs = json.loads(subprocess.check_output(["niri", "msg", "-j", "outputs"]))
+    blocks = []
+    for name, output in sorted(outputs.items()):
+        index = output["current_mode"]
+        layout = output["logical"]
+        if index is None or layout is None:
+            continue
+        if output.get("is_custom_mode"):
+            raise SystemExit(f"{name} 使用自定义模式，无法无损导出，请手动配置。")
+        mode = output["modes"][index]
+        hz = format(mode["refresh_rate"] / 1000, ".3f").rstrip("0").rstrip(".")
+        transform = layout["transform"].lower().replace("flipped", "flipped-").rstrip("-")
+        blocks.append(
+            f'output {json.dumps(name)} {{\n'
+            f'    mode "{mode["width"]}x{mode["height"]}@{hz}"\n'
+            f'    scale {layout["scale"]}\n'
+            f'    transform "{transform}"\n'
+            f'    position x={layout["x"]} y={layout["y"]}\n'
+            '}\n'
+        )
+    if not blocks:
+        raise SystemExit("没有启用的显示器，未写入配置。")
+    return "\n".join(blocks)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="默认预览当前启用的显示器布局")
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument("--save", action="store_true", help="写入 outputs.kdl，已有文件先备份")
+    actions.add_argument("--gui", action="store_true", help="使用 nwg-displays 编辑 outputs.kdl")
+    args = parser.parse_args()
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "niri"
+    target = config / "outputs.kdl"
+    if args.gui:
+        if not shutil.which("nwg-displays"):
+            raise SystemExit("请先安装 nwg-displays（Arch: sudo pacman -S nwg-displays）")
+        os.execlp("nwg-displays", "nwg-displays", "-m", str(target))
+
+    content = snapshot()
+    if not args.save:
+        print(content, end="")
+        return
+    if target.is_symlink():
+        raise SystemExit(f"拒绝覆盖符号链接 {target}")
+    config.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=config) as tmp:
+        candidate = Path(tmp) / "outputs.kdl"
+        candidate.write_text(content)
+        subprocess.run(["niri", "validate", "-c", str(candidate)], check=True)
+        if target.exists():
+            with tempfile.NamedTemporaryFile(dir=config, prefix="outputs.kdl.bak-", delete=False) as backup:
+                shutil.copyfile(target, backup.name)
+                print(f"备份：{backup.name}")
+        candidate.replace(target)
+    print(f"已保存：{target}")
+
+
+if __name__ == "__main__":
+    main()

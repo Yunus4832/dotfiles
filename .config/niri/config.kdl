@@ -239,15 +239,5 @@ input {
     }
 }
 
-// 示例显示器配置
-//output "eDP-1" {
-    //mode "2880x1800"
-    //scale 2.0
-    //position x=0 y=0
-//}
-
-//output "DP-2" {
-    //mode "1920x1080"
-    //scale 1
-    //position x=-1920 y=-180
-//}
+// 本机显示器布局。未配置时由 Niri 自动排列和缩放。
+include optional=true "outputs.kdl"

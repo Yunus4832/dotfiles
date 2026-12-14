@@ -68,6 +68,12 @@ fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|f
 
 切换桌面前请先注销。用户管理器和已有的 tmux 服务可能跨会话存活，注销不保证重置所有进程的环境。
 
+### Niri 显示器布局
+
+Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`。文件不存在时保留自动检测，重载时可能有缺少可选文件的警告。不要将这个文件放入仓库。迁移旧配置时，先将本机实际使用的 `output` 块复制到该文件，再将只包含显示器设置的 `config.kdl.patch` 移出部署目录。
+
+在 Niri 会话中使用 `~/dotfiles/bin/niri-outputs`（需要 Python 3）预览当前启用的屏幕。加 `--save` 会先校验并备份已有文件，然后用当前布局整体替换它。未连接的屏幕、注释和额外设置不会写入新文件。加 `--gui` 会运行 `nwg-displays -m ~/.config/niri/outputs.kdl`（需安装支持 Niri 的 nwg-displays）。将本地文件移出配置目录即可恢复自动检测。
+
 `cctl hook` 将脚本复制到 `.cctl/hooks/` 并注册到配置项。脚本的参数、执行顺序、失败行为和示例见 [Hook 编写协议](docs/hooks.md)。
 
 `cctl apply vim` 将配置和 vim-plug 部署到 `~/.config/vim`。如果设置了其他 `XDG_CONFIG_HOME`，Vim 会在该目录下查找 `vim/vimrc`，可在 `.cctl/entries` 中把部署目标填写为对应的路径。从旧布局迁移时，备份并移开旧的 `~/.vimrc` 或 `~/.vim/vimrc`，它们的加载优先级更高。Vim 读取 XDG 的 `vimrc` 后会用该目录查找用户运行文件，旧 `~/.vim/` 中自己添加的语法、文件类型检测或其他运行文件也应迁过去。若有 `~/.vimrc.patch`，把补丁迁到新配置目录并将补丁内的目标文件改为 `vimrc`。进 Vim 后用 `:PlugInstall` 安装插件，用 `:PlugUpdate` 更新。vim-plug 在此布局下默认把插件放在配置目录里的 `plugged/`，重新部署配置会保留该目录。
