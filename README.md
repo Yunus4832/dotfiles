@@ -72,7 +72,7 @@ fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|f
 
 Niri 默认启动 Noctalia 和 polkit-gnome。Arch 上先安装 `noctalia`、`niri`、`rofi` 和 `polkit-gnome`，再运行 `cctl apply wallpapers rofi noctalia niri`。首次部署后运行 `systemctl --user daemon-reload`，重新登录 Niri。无需额外启用 Noctalia 自启动服务。
 
-`Mod+D` 打开 Rofi，`Mod+Shift+Q` 调用 Noctalia 锁屏，音量、静音、麦克风和亮度按键使用 Noctalia IPC。保留 swaylock 和 swayidle 作为备用方案，待 dongzhi 实机验证锁屏与唤醒后再决定是否移除。两者不与 Noctalia 重复启动。
+`Mod+D` 打开 Rofi，`Mod+Shift+Q` 调用 Noctalia 锁屏，音量、静音、麦克风和亮度按键使用 Noctalia IPC。锁屏和空闲熄屏均由 Noctalia 管理。
 
 `F1` 调用 Noctalia，选区后进入标注界面。Niri 原生截图保留三个快捷键，`Print` 打开截图界面，`Ctrl+Print` 截取当前屏幕，`Alt+Print` 截取当前窗口。
 
@@ -110,8 +110,6 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 | 桌面     | `noctalia`           | Niri 默认桌面 Shell          |
 | 启动器   | `rofi`               | 程序启动器                   |
 | 终端     | `foot`               | 轻量终端模拟器               |
-| 锁屏     | `swaylock`           | 备用锁屏工具                 |
-| 空闲     | `swayidle`           | 备用空闲管理器               |
 | 代理     | `mihomo`             | 网络代理                     |
 | 笔记     | `typora`             | Markdown 编辑器主题          |
 | 其他     | `xdg-desktop-portal` | 桌面门户配置                 |

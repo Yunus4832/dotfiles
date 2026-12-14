@@ -160,8 +160,6 @@ sudo pacman -Syuu
 | `xdg-desktop-portal` | 桌面门户服务 |
 | `xdg-desktop-portal-gtk` | GTK 后端（文件选择器等功能依赖） |
 | `gnome-keyring` | 密钥环与 Secret portal 后端 |
-| `swayidle` | 备用空闲管理器，供 dongzhi 验证期间使用 |
-| `swaylock` | 备用锁屏工具，供 dongzhi 验证期间使用 |
 | `xorg-xrandr` | X11 显示器管理（SDDM 依赖） |
 | `xwayland-satellite` | Niri 依赖的 XWayland 支持 |
 | `chafa` | 终端图片查看器 |

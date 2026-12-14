@@ -55,8 +55,6 @@ xdg-desktop-portal
 xdg-user-dirs
 xdg-desktop-portal-gtk
 gnome-keyring
-swayidle
-swaylock
 xorg-xrandr
 xwayland-satellite
 chafa

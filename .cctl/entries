@@ -11,8 +11,6 @@ xdg-desktop-portal|.config/xdg-desktop-portal|~/.config/xdg-desktop-portal|xdg-d
 user-dirs|.config/user-dirs.dirs|~/.config/user-dirs.dirs|xdg-user-dirs|||
 foot|.config/foot|~/.config/foot|foot|||
 mihomo|.config/mihomo|~/.config/mihomo|mihomo||.cctl/hooks/mihomo-post.sh|
-swayidle|.config/swayidle|~/.config/swayidle|swayidle|||
-swaylock|.config/swaylock|~/.config/swaylock|swaylock|||
 typora|.config/Typora/themes|~/.config/Typora/themes|typora|||
 autossh-rdp-tunnel|.config/systemd/user/autossh-rdp-tunnel.service|~/.config/systemd/user/autossh-rdp-tunnel.service|autossh|||
 fcitx5|.local/share/fcitx5/themes|~/.local/share/fcitx5/themes|fcitx5|||
