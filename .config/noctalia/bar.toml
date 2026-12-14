@@ -27,6 +27,11 @@ end = ["volume", "bluetooth", "network", "ram", "cpu", "battery", "tray", "notif
 type = "clock"
 format = "{:%H:%M  %m-%d 周%a}"
 
+[widget.bluetooth]
+type = "bluetooth"
+show_label = true
+peek = true
+
 [widget.network]
 type = "network"
 peek = true
