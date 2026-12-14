@@ -78,6 +78,7 @@ let s:picker_items = []
 let s:picker_buffers = {}
 let s:picker_grep_format = '%f:%l:%c:%m'
 let s:content_rg_command = 'rg --hidden --glob ' . shellescape('!.git') . ' --smart-case'
+let s:content_ag_command = 'ag --hidden --ignore .git --smart-case --parallel'
 
 " Git 变更列表的数据源
 let s:git_changed_files = '(git -c core.quotepath=false diff --relative --name-only; git -c core.quotepath=false diff --relative --cached --name-only; git -c core.quotepath=false ls-files --others --exclude-standard) | sort -u'
@@ -705,19 +706,20 @@ endif
 " 如果启用 fzf.vim，并且 rg，ag 可用，则搜索文件内容，否则使用 grep 进行搜索
 " 原生选择器同样优先使用 rg、ag，否则使用 grep
 function! s:SearchContents(query) abort
-    let command = s:content_rg_command . ' --column --line-number --no-heading --color=always --'
+    if g:my_has_rg
+        let command = s:content_rg_command . ' --column --line-number --no-heading --color=always --'
+    else
+        " ag 会对初始空查询报错，使用 --silent 避免干扰 fzf。
+        let command = s:content_ag_command . ' --silent --column --nogroup --color --'
+    endif
     call fzf#vim#grep2(command, a:query, fzf#vim#with_preview(), 0)
 endfunction
 
 if g:my_fzf_enable
-    if g:my_has_rg
+    if g:my_has_rg || g:my_has_ag
         nnoremap <leader>;S :call <SID>SearchContents('')<CR>
         xnoremap <leader>;s y:call <SID>SearchContents(@")<CR>
         xnoremap <leader>;S y:call <SID>SearchContents(@")<CR>
-    elseif g:my_has_ag
-        nmap <leader>;S :Ag<CR>
-        xmap <leader>;s y:exec 'Ag '.@"<CR>
-        xmap <leader>;S y:exec 'Ag '.@"<CR>
     else
         nmap <leader>;S :Grep<CR>
         xmap <leader>;s y:exec 'Grep '.@"<CR>
@@ -1087,7 +1089,7 @@ function! NativePickerComplete(lead, line, pos) abort
             let cmd = s:content_rg_command . ' --vimgrep -F -- ' . shellescape(query)
             let s:picker_grep_format = '%f:%l:%c:%m'
         elseif executable('ag')
-            let cmd = 'ag --vimgrep --literal -- ' . shellescape(query)
+            let cmd = s:content_ag_command . ' --vimgrep --literal -- ' . shellescape(query)
             let s:picker_grep_format = '%f:%l:%c:%m'
         else
             let cmd = 'grep -rIHnF --exclude-dir=.git -- ' . shellescape(query) . ' .'
