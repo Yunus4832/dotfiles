@@ -1,0 +1,36 @@
+[bar.default]
+margin_ends = 0
+margin_edge = 0
+margin_opposite_edge = 0
+concave_edge_corners = false
+radius = 0
+radius_top_left = 0
+radius_top_right = 0
+radius_bottom_left = 0
+radius_bottom_right = 0
+shadow = false
+thickness = 30
+padding = 8
+widget_spacing = 6
+font_weight = 600
+font_scale = 0.95
+background_opacity = 0.82
+capsule = true
+capsule_padding = 9.0
+capsule_thickness = 0.74
+capsule_opacity = 0.9
+start = ["workspaces", "media"]
+center = ["clock"]
+end = ["volume", "bluetooth", "network", "ram", "cpu", "battery", "tray", "notifications", "control-center"]
+
+[widget.clock]
+type = "clock"
+format = "{:%H:%M  %m-%d 周%a}"
+
+[widget.network]
+type = "network"
+peek = true
+
+[widget.ram]
+type = "sysmon"
+stat = "ram_pct"

@@ -68,11 +68,23 @@ fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|f
 
 切换桌面前请先注销。用户管理器和已有的 tmux 服务可能跨会话存活，注销不保证重置所有进程的环境。
 
+### Noctalia 5 桌面配置
+
+Niri 默认启动 Noctalia 和 polkit-gnome。Arch 上先安装 `noctalia`、`niri`、`rofi` 和 `polkit-gnome`，再运行 `cctl apply wallpapers rofi noctalia niri`。首次部署后运行 `systemctl --user daemon-reload`，重新登录 Niri。无需额外启用 Noctalia 自启动服务。
+
+`Mod+D` 打开 Rofi，`Mod+Shift+Q` 调用 Noctalia 锁屏，音量、静音、麦克风和亮度按键使用 Noctalia IPC。保留 swaylock 和 swayidle 作为备用方案，待 dongzhi 实机验证锁屏与唤醒后再决定是否移除。两者不与 Noctalia 重复启动。
+
+`F1` 调用 Noctalia，选区后进入标注界面。Niri 原生截图保留三个快捷键，`Print` 打开截图界面，`Ctrl+Print` 截取当前屏幕，`Alt+Print` 截取当前窗口。
+
+- `config.toml` 管理深色主题、居中面板、通知、壁纸和锁屏，色板在 `palettes/RoundedGray.json`。
+- `bar.toml` 管理通栏布局和组件。`idle.toml` 设置空闲 30 分钟锁屏、35 分钟熄屏，不自动挂起。休眠前锁屏单独由 `lock_before_suspend` 控制，当前值为 `false`。
+- 只同步 `~/.config/noctalia/` 中的公共设置。图形界面写入的 `~/.local/state/noctalia/settings.toml` 优先级更高。保留各机的显示器布局、壁纸选择、位置和指纹设置，不把该文件或历史记录加入仓库。
+
 ### Niri 显示器布局
 
 Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`。文件不存在时保留自动检测，重载时可能有缺少可选文件的警告。不要将这个文件放入仓库。迁移旧配置时，先将本机实际使用的 `output` 块复制到该文件，再将只包含显示器设置的 `config.kdl.patch` 移出部署目录。
 
-在 Niri 会话中使用 `~/dotfiles/bin/niri-outputs`（需要 Python 3）预览当前启用的屏幕。加 `--save` 会先校验并备份已有文件，然后用当前布局整体替换它。未连接的屏幕、注释和额外设置不会写入新文件。加 `--gui` 会运行 `nwg-displays -m ~/.config/niri/outputs.kdl`（需安装支持 Niri 的 nwg-displays）。将本地文件移出配置目录即可恢复自动检测。
+用 `niri msg outputs` 查看屏幕信息，按需手动维护 `~/.config/niri/outputs.kdl`。修改后用 `niri validate` 检查，移走该文件即可恢复自动检测。
 
 `cctl hook` 将脚本复制到 `.cctl/hooks/` 并注册到配置项。脚本的参数、执行顺序、失败行为和示例见 [Hook 编写协议](docs/hooks.md)。
 
@@ -80,7 +92,7 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 
 `restore` 与配置部署分离，只运行 `.cctl/restore/` 下对应的脚本，并使用 `asset/同名目录/` 中的资产；发行版判断由脚本自行完成，新增脚本的约定见 [Restore 脚本协议](docs/restore.md)。`cctl restore archlinux` 仅支持 Arch Linux 及 Arch 系发行版，使用 pacman 或 paru 安装 `asset/archlinux/packages` 中的软件包。将来可通过独立脚本增加 Debian 等发行版的还原操作。`cctl restore oh-my-zsh` 不依赖发行版，缺少 Oh My Zsh 时运行 `asset/oh-my-zsh/oh-my-zsh-install.sh`；安装时保留现有 `.zshrc`，也不会切换默认 shell。之后可用 `cctl apply zsh` 部署仓库的 `.zshrc`。
 
-目录配置部署会覆盖仓库管理的文件，保留目标目录中的其他文件，包括 `*.patch`；复制后应用补丁。单个文件配置会替换目标文件，失败时恢复原文件。可选的 `sctl` ID 会调用 `sctl get` 解密补丁并应用。目录补丁可使用相对于配置目录的路径（如 `config`），也可带目录名前缀（如 `waybar/config`）；文件补丁使用文件名。
+目录配置部署会覆盖仓库管理的文件，保留目标目录中的其他文件，包括 `*.patch`；复制后应用补丁。单个文件配置会替换目标文件，失败时恢复原文件。可选的 `sctl` ID 会调用 `sctl get` 解密补丁并应用。目录补丁可使用相对于配置目录的路径（如 `config`），也可带目录名前缀（如 `niri/config.kdl`）；文件补丁使用文件名。
 
 `mihomo` 的后置 hook 只在目标目录缺少 `ui/index.html` 时从 `ui.tar.gz` 解压；已有 UI 会保留，避免覆盖其运行时文件。
 
@@ -95,11 +107,11 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 | 终端复用 | `tmux`               | 终端会话管理                 |
 | 版本管理 | `git`                | 全局 Git 配置                |
 | WM       | `niri`               | Wayland 卷轴式平铺窗口管理器 |
-| 面板     | `waybar`             | 状态栏                       |
+| 桌面     | `noctalia`           | Niri 默认桌面 Shell          |
 | 启动器   | `rofi`               | 程序启动器                   |
 | 终端     | `foot`               | 轻量终端模拟器               |
-| 锁屏     | `swaylock`           | 锁屏工具                     |
-| 空闲     | `swayidle`           | 空闲管理器                   |
+| 锁屏     | `swaylock`           | 备用锁屏工具                 |
+| 空闲     | `swayidle`           | 备用空闲管理器               |
 | 代理     | `mihomo`             | 网络代理                     |
 | 笔记     | `typora`             | Markdown 编辑器主题          |
 | 其他     | `xdg-desktop-portal` | 桌面门户配置                 |

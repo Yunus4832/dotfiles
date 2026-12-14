@@ -3,10 +3,9 @@ tmux|tmux/.tmux.conf|~/.tmux.conf|tmux|||
 tmux-local|tmux-local/.tmux.conf.local|~/.tmux.conf.local|tmux|||
 zsh|zsh/.zshrc|~/.zshrc|zsh|||
 git|git/.gitconfig|~/.gitconfig|git|||
-niri|.config/niri|~/.config/niri|niri,polkit-gnome|||
+niri|.config/niri|~/.config/niri|niri,noctalia,rofi,polkit-gnome|||
 niri|.config/systemd/user/niri.service.d/environment.conf|~/.config/systemd/user/niri.service.d/environment.conf|systemd,dbus|||
-waybar|.config/waybar|~/.config/waybar|waybar|||
-wallpapers|.config/wallpapers|~/.config/wallpapers|swaybg|||
+wallpapers|.config/wallpapers|~/.config/wallpapers||||
 rofi|.config/rofi|~/.config/rofi|rofi|||
 xdg-desktop-portal|.config/xdg-desktop-portal|~/.config/xdg-desktop-portal|xdg-desktop-portal,xdg-desktop-portal-gtk|||
 user-dirs|.config/user-dirs.dirs|~/.config/user-dirs.dirs|xdg-user-dirs|||
@@ -18,3 +17,4 @@ typora|.config/Typora/themes|~/.config/Typora/themes|typora|||
 autossh-rdp-tunnel|.config/systemd/user/autossh-rdp-tunnel.service|~/.config/systemd/user/autossh-rdp-tunnel.service|autossh|||
 fcitx5|.local/share/fcitx5/themes|~/.local/share/fcitx5/themes|fcitx5|||
 fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|fcitx5|||
+noctalia|.config/noctalia|~/.config/noctalia|noctalia|||

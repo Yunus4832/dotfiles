@@ -150,30 +150,23 @@ sudo pacman -Syuu
 
 | 软件包 | 说明 |
 |--------|------|
-| `niri` | 卷轴式平铺窗口管理器 |
+| `niri` | 卷轴式平铺窗口管理器，提供原生截图 |
+| `noctalia` | Niri 默认桌面 Shell，提供区域截图和标注 |
 
 ### Wayland 组件
 
 | 软件包 | 说明 |
 |--------|------|
 | `xdg-desktop-portal` | 桌面门户服务 |
-| `xdg-desktop-portal-wlr` | Wayland 默认 xdg-desktop-portal 后端 |
 | `xdg-desktop-portal-gtk` | GTK 后端（文件选择器等功能依赖） |
 | `gnome-keyring` | 密钥环与 Secret portal 后端 |
-| `mako` | Wayland 桌面通知组件 |
-| `swayidle` | 空闲管理器 |
-| `swaylock` | 锁屏 |
-| `wlopm` | Wayland 通用系统工具（用于熄屏） |
-| `wlr-randr` | Wayland 显示器管理 |
+| `swayidle` | 备用空闲管理器，供 dongzhi 验证期间使用 |
+| `swaylock` | 备用锁屏工具，供 dongzhi 验证期间使用 |
 | `xorg-xrandr` | X11 显示器管理（SDDM 依赖） |
 | `xwayland-satellite` | Niri 依赖的 XWayland 支持 |
-| `swaybg` | 窗口管理器背景图 |
 | `chafa` | 终端图片查看器 |
-| `waybar` | 状态栏 |
 | `wl-clipboard` | Wayland 剪切板 |
 | `wtype` | Wayland 键盘模拟器 |
-| `grim` | 截图工具 |
-| `slurp` | 配合 grim 区域截图 |
 
 ### 输入法
 
@@ -327,10 +320,11 @@ Xft.dpi=192
 
 ### 非 KDE 环境中 File Picker 无法使用
 
-Wayland 默认 xdg-desktop-portal 后端 (`xdg-desktop-portal-wlr`) 不支持 file-picker。GTK 应用需额外安装 GTK 后端：
+Niri 使用 GTK 后端提供文件选择器。确认已安装并部署对应配置：
 
 ```bash
 sudo pacman -S xdg-desktop-portal-gtk
+cctl apply xdg-desktop-portal
 systemctl --user restart xdg-desktop-portal.service
 ```
 
@@ -362,16 +356,12 @@ sudo pacman -S gnome-keyring
 ```ini
 [preferred]
 default=gtk
-org.freedesktop.impl.portal.Settings=none
+org.freedesktop.impl.portal.Settings=gtk
 org.freedesktop.impl.portal.FileChooser=gtk
 org.freedesktop.impl.portal.Secret=gnome-keyring
 ```
 
-Niri 启动时需要把 `XDG_CURRENT_DESKTOP=niri` 导入 systemd/DBus 激活环境，让 xdg-desktop-portal 正确读取 `niri-portals.conf`：
-
-```kdl
-spawn-at-startup "dbus-update-activation-environment" "--systemd" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"
-```
+通过 SDDM 或 `niri-session` 启动时，Niri 会向 systemd 和 D-Bus 导入桌面标识。
 
 修改配置后重启 Niri 会话，或重启用户级 portal 服务：
 

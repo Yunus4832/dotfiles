@@ -1,0 +1,45 @@
+[shell]
+corner_radius_scale = 2.0
+setup_wizard_enabled = false
+clipboard_enabled = false
+
+[shell.panel]
+control_center_placement = "floating"
+control_center_position = "center"
+
+[shell.launcher]
+layout = "simple"
+categories = false
+compact = false
+app_grid = false
+show_icons = true
+show_app_origin_indicator = false
+show_app_actions = false
+
+[theme]
+source = "custom"
+custom_palette = "RoundedGray"
+mode = "dark"
+sync_color_scheme = false
+
+[theme.templates]
+enable_builtin_templates = false
+enable_community_templates = false
+
+[notification]
+enable_daemon = true
+follow_focused_output = true
+
+[wallpaper]
+enabled = true
+directory = "~/.config/wallpapers"
+fill_mode = "crop"
+transition = ["fade"]
+transition_duration = 450.0
+
+[wallpaper.default]
+path = "~/.config/wallpapers/wallpaper.png"
+
+[lockscreen]
+enabled = true
+lock_before_suspend = false
