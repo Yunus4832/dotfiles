@@ -1,12 +1,8 @@
 // 自启动进程
 spawn-at-startup "waybar" "-c" "/home/yunus/.config/waybar/config-niri"
 spawn-at-startup "swaybg" "-i" "/home/yunus/.config/wallpapers/wallpaper.png" "-m" "fill"
-spawn-at-startup "fcitx5" "--replace" "-d"
 spawn-at-startup "mako"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
-
-spawn-at-startup "systemctl" "--user" "import-environment" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP" "LANG" "LANGUAGE"
-spawn-at-startup "dbus-update-activation-environment" "--systemd" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri" "LANG" "LANGUAGE"
 
 spawn-at-startup "swayidle" "-w" "-C" "/home/yunus/.config/swayidle/config-niri"
 
@@ -18,8 +14,6 @@ prefer-no-csd
 // 环境变量
 environment {
     XDG_CURRENT_DESKTOP "niri"
-    LANG "zh_CN.UTF-8"
-    LANGUAGE "zh_CN:zh"
 }
 
 hotkey-overlay {
@@ -78,7 +72,7 @@ binds {
     Mod+A hotkey-overlay-title="Get string from terminal" { spawn-sh "foot --app-id get-string vim -u \"$HOME/.config/vim/get-string.vimrc\" && sleep 0.08 && wl-paste --no-newline | wtype -d 3 -"; }
     Mod+Q hotkey-overlay-title="Open a Terminal: foot" { spawn "foot"; }
     Mod+D hotkey-overlay-title="Run an Application: rofi" { spawn "rofi" "-show" "drun"; }
-    Mod+E hotkey-overlay-title="Run a FileExploer: dolphin" {spawn "foot" "yazi"; }
+    Mod+E hotkey-overlay-title="Run a FileExploer: yazi" {spawn "foot" "yazi"; }
     Mod+Shift+Q hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
     F1 {spawn-sh "grim -g \"$(slurp)\" /home/yunus/Desktop/screenshot_$(date +%Y%m%d%H%M%S).png"; }
 

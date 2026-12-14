@@ -50,13 +50,11 @@ if [[ -z $TMUX && -n $SSH_TTY && $SSH_TTY == $TTY ]]; then
     PS1=${PS1/\%n/%n%F{yellow}@%m}
 fi
 
-# load .profile
-if [ -f ~/.profile ]; then
-    source ~/.profile
+# Linux virtual consoles may lack CJK glyphs. Keep UTF-8 with English messages.
+if [[ $TTY == /dev/tty<-> ]]; then
+    unset LC_ALL
+    export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 LANGUAGE=en
 fi
-
-# language setting
-export LANG=en_US.UTF-8
 
 # Aliases
 # edit custom config file

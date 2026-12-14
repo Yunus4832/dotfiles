@@ -46,7 +46,27 @@ cctl uninstall                            # 删除安装的入口，保留配置
 
 `add` 按部署目标相对于 HOME 的位置组织仓库副本：`~/.config/foo` 对应 `.config/foo`，`~/.local/share/foo` 对应 `.local/share/foo`。直接位于 HOME 的文件，以及 HOME 之外的目标，放到以注册名称命名的目录；例如名称为 `mygit` 的 `~/.gitconfig` 存为 `mygit/.gitconfig`，`/etc/example.conf` 可存为 `example/example.conf`。目录会保留其子目录和隐藏文件。已有配置的注册信息位于 `.cctl/entries`，格式为 `名称|仓库路径|部署目标|逗号分隔的依赖包|前置 hook|后置 hook|sctl 补丁 ID`。
 
-例如，`cctl add myapp ~/.config/myapp/config.toml myapp` 注册单个文件；`cctl add widgets ~/.config/widgets widgets` 注册目录。省略 `TARGET` 时，使用 `SOURCE` 当前的绝对路径作为部署目标（HOME 下记为 `~/...`）。如果需要不同的目标，可显式填写绝对路径或以 `~/` 开头的路径。仓库内的源文件必须显式填写目标；仓库目标路径已存在时也会拒绝添加。`add` 只保存到仓库，不会立即部署；同名配置项会被拒绝。
+例如，`cctl add myapp ~/.config/myapp/config.toml myapp` 注册单个文件；`cctl add widgets ~/.config/widgets widgets` 注册目录。省略 `TARGET` 时，使用 `SOURCE` 当前的绝对路径作为部署目标（HOME 下记为 `~/...`）。如果需要不同的目标，可显式填写绝对路径或以 `~/` 开头的路径。仓库内的源文件必须显式填写目标；仓库目标路径已存在时也会拒绝添加。`add` 只保存到仓库，不会立即部署。重复使用同一个名称可以追加文件或目录，目标路径不能重复或互相包含。
+
+### 一个配置项管理多个路径
+
+例如，以下两行共同组成 `fcitx5` 配置项，每行仍使用原来的七列格式。
+
+```text
+fcitx5|.local/share/fcitx5/themes|~/.local/share/fcitx5/themes|fcitx5|||
+fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|fcitx5|||
+```
+
+- `cctl ls` 每个名称显示一行，后续各列为目标路径，以制表符分隔。
+- `cctl apply fcitx5` 先检查整组源路径、hook 和软件包依赖，再按注册顺序逐个部署。每个目标独立应用本地补丁和对应的 sctl 补丁。运行中出错会停止该组，已成功的目标保留更改。单文件失败时恢复该文件，目录和 hook 的副作用不会自动回滚。
+- `cctl update` 与 `apply` 行为相同。`--all` 按名称首次出现的顺序部署，每组一次。
+- `cctl remove fcitx5` 会移除整组注册记录和仓库内对应的源文件，保留已部署文件。仅需拆出单个路径时，可直接编辑 `.cctl/entries` 中对应行的名称。
+
+### Niri 会话语言
+
+`cctl apply niri` 部署 `~/.config/niri/` 和 `~/.config/systemd/user/niri.service.d/environment.conf`。首次部署或修改服务配置后运行 `systemctl --user daemon-reload`。下次从 SDDM 选择 Niri 或从 TTY 运行 `niri-session` 时，服务会读取 `~/.config/niri/environment.conf`，并在启动前将指定的语言变量同步到 systemd 用户管理器和 D-Bus。直接运行 `niri` 或 `niri --session` 会绕过该服务。
+
+切换桌面前请先注销。用户管理器和已有的 tmux 服务可能跨会话存活，注销不保证重置所有进程的环境。
 
 `cctl hook` 将脚本复制到 `.cctl/hooks/` 并注册到配置项。脚本的参数、执行顺序、失败行为和示例见 [Hook 编写协议](docs/hooks.md)。
 
