@@ -1,5 +1,6 @@
 # 底栏由第二条 Bar 提供，避免与原生 Dock 重复。
 [dock]
+pinned = []
 enabled = false
 
 [bar]
@@ -37,7 +38,7 @@ glyph = "grid-dots"
 
 [widget.taskbar]
 type = "taskbar"
-pinned = ["foot", "firefox"]
+pinned = []
 show_running = true
 group_by_workspace = false
 item_spacing = 10
