@@ -1,5 +1,5 @@
 [shell]
-corner_radius_scale = 2.0
+corner_radius_scale = 1.0
 setup_wizard_enabled = false
 clipboard_enabled = false
 
@@ -19,7 +19,11 @@ sync_color_scheme = false
 enable_builtin_templates = false
 enable_community_templates = false
 
+[osd]
+position = "top_right"
+
 [notification]
+position = "top_right"
 enable_daemon = true
 follow_focused_output = true
 
