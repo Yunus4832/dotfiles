@@ -11,6 +11,8 @@ LANG = "zh_CN.UTF-8"
 LANGUAGE = "zh_CN:zh"
 XMODIFIERS = "@im=fcitx"
 LC_MESSAGES = "zh_CN.UTF-8"
+# Prefer native Wayland for SDL games on HiDPI displays.
+SDL_VIDEODRIVER = "wayland,x11"
 
 [appearance]
 corner_radius = 8
@@ -41,6 +43,9 @@ center_focused = "always"
 drop_zones = true
 
 [keybinds]
+"Alt+Tab" = "spawn noctalia msg window-switcher hold current"
+"Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold current reverse"
+
 # 当前工作区：滚动平铺 ↔ 自由窗口与边缘吸附
 "Mod+T" = { action = "workspace-set-layout toggle scrolling stacking", repeat = false }
 "Mod+Alt+S" = "workspace-set-layout scrolling"
