@@ -1,0 +1,35 @@
+[clock]
+enabled = true
+position = "above-panel"
+time_format = "{:%H:%M}"
+date_format = "%m月%d日 %A"
+
+[appearance]
+scheme = "Synced"
+theme_mode = "dark"
+corner_radius_scale = 2.0
+hide_logo = true
+
+[appearance.wallpaper]
+path = "/var/lib/noctalia-greeter/wallpaper.png"
+fill_mode = "crop"
+
+[appearance.palette]
+primary = "#E6E6E6"
+on_primary = "#212121"
+secondary = "#CACACA"
+on_secondary = "#212121"
+tertiary = "#A6D5CB"
+on_tertiary = "#212121"
+error = "#FFA8A3"
+on_error = "#321312"
+surface = "#212121"
+on_surface = "#E6E6E6"
+surface_container = "#2A2A2A"
+on_surface_variant = "#BDBDBD"
+outline_variant = "#616161"
+shadow = "#000000"
+hover = "#616161"
+on_hover = "#FFFFFF"
+outline = "#616161"
+surface_variant = "#2A2A2A"

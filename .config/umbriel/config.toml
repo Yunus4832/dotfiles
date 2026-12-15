@@ -1,0 +1,197 @@
+[include.optional]
+files = ["outputs.toml"]
+
+[general]
+mod_key = "Super"
+show_cheatsheet = false
+autostart = ["noctalia", "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"]
+
+[environment]
+LANG = "zh_CN.UTF-8"
+LANGUAGE = "zh_CN:zh"
+XMODIFIERS = "@im=fcitx"
+LC_MESSAGES = "zh_CN.UTF-8"
+
+[appearance]
+corner_radius = 8
+
+[appearance.blur]
+enabled = false
+
+[appearance.shadow]
+enabled = false
+
+[input.keyboard]
+numlock_toggle = true
+
+[input.touchpad]
+tap = true
+natural_scroll = true
+
+[layout]
+mode = "scrolling"
+gap = 8
+extent_presets = [0.5, 0.98, 1.0]
+
+[layout.scrolling]
+default_extent_fraction = 0.98
+center_focused = "always"
+
+[layout.stacking]
+drop_zones = true
+
+[keybinds]
+# 当前工作区：滚动平铺 ↔ 自由窗口与边缘吸附
+"Mod+T" = { action = "workspace-set-layout toggle scrolling stacking", repeat = false }
+"Mod+Alt+S" = "workspace-set-layout scrolling"
+"Mod+Alt+T" = "workspace-set-layout stacking"
+"Mod+Alt+D" = "workspace-set-layout dwindle"
+"Mod+Alt+M" = "workspace-set-layout master"
+"Mod+Alt+Left" = "window-set-region left"
+"Mod+Alt+Right" = "window-set-region right"
+"Mod+Alt+Up" = "window-set-region top"
+"Mod+Alt+Down" = "window-set-region bottom"
+
+"Mod+Shift+Slash" = "cheatsheet-toggle"
+"Mod+A" = 'spawn foot --app-id get-string vim -u "$HOME/.config/vim/get-string.vimrc" && sleep 0.08 && wl-paste --no-newline | wtype -d 3 -'
+"Mod+Q" = { action = "spawn foot", repeat = false }
+"Mod+Return" = { action = "spawn foot", repeat = false }
+"Mod+D" = { action = "spawn rofi -show drun", repeat = false }
+"Mod+E" = "spawn foot yazi"
+"Mod+C" = { action = "window-close", repeat = false }
+"Mod+Shift+Q" = { action = "spawn noctalia msg session lock", repeat = false }
+"Mod+O" = "overview-toggle"
+"Mod+V" = "window-toggle-floating"
+"Mod+Shift+V" = "window-focus-switch-floating"
+"Mod+F" = "window-toggle-maximize"
+"Mod+Shift+F" = "window-toggle-fullscreen"
+"Mod+R" = "window-cycle-primary-extent"
+"Mod+Shift+R" = "window-cycle-secondary-extent"
+"Mod+W" = "column-toggle-tabbed"
+"Mod+Minus" = "window-modify-primary-extent -0.1"
+"Mod+Equal" = "window-modify-primary-extent +0.1"
+"Mod+U" = "workspace-next"
+"Mod+I" = "workspace-previous"
+"Mod+WheelDown" = "workspace-next"
+"Mod+WheelUp" = "workspace-previous"
+"Mod+M" = { action = "session-quit", repeat = false }
+"Mod+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
+"F1" = "spawn noctalia msg screenshot-region --annotate"
+"Print" = "spawn noctalia msg screenshot-region"
+"Ctrl+Print" = "spawn noctalia msg screenshot-fullscreen"
+"Alt+Print" = "spawn noctalia msg screenshot-window"
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", allow_when_locked = true, repeat = false }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"Mod+Left" = "window-focus-left"
+"Mod+Ctrl+Left" = "column-move-left"
+"Mod+Shift+Left" = "output-focus-left"
+"Mod+Ctrl+Shift+Left" = "window-move-to-output-left"
+"Mod+H" = "window-focus-left"
+"Mod+Ctrl+H" = "column-move-left"
+"Mod+Shift+H" = "output-focus-left"
+"Mod+Ctrl+Shift+H" = "window-move-to-output-left"
+"Mod+Down" = "window-focus-down"
+"Mod+Ctrl+Down" = "window-move-down"
+"Mod+Shift+Down" = "output-focus-down"
+"Mod+Ctrl+Shift+Down" = "window-move-to-output-down"
+"Mod+J" = "window-focus-down"
+"Mod+Ctrl+J" = "window-move-down"
+"Mod+Shift+J" = "output-focus-down"
+"Mod+Ctrl+Shift+J" = "window-move-to-output-down"
+"Mod+Up" = "window-focus-up"
+"Mod+Ctrl+Up" = "window-move-up"
+"Mod+Shift+Up" = "output-focus-up"
+"Mod+Ctrl+Shift+Up" = "window-move-to-output-up"
+"Mod+K" = "window-focus-up"
+"Mod+Ctrl+K" = "window-move-up"
+"Mod+Shift+K" = "output-focus-up"
+"Mod+Ctrl+Shift+K" = "window-move-to-output-up"
+"Mod+Right" = "window-focus-right"
+"Mod+Ctrl+Right" = "column-move-right"
+"Mod+Shift+Right" = "output-focus-right"
+"Mod+Ctrl+Shift+Right" = "window-move-to-output-right"
+"Mod+L" = "window-focus-right"
+"Mod+Ctrl+L" = "column-move-right"
+"Mod+Shift+L" = "output-focus-right"
+"Mod+Ctrl+Shift+L" = "window-move-to-output-right"
+"Mod+1" = "workspace-switch --index 1"
+"Mod+Ctrl+1" = "window-move-to-workspace --index 1"
+"Mod+2" = "workspace-switch --index 2"
+"Mod+Ctrl+2" = "window-move-to-workspace --index 2"
+"Mod+3" = "workspace-switch --index 3"
+"Mod+Ctrl+3" = "window-move-to-workspace --index 3"
+"Mod+4" = "workspace-switch --index 4"
+"Mod+Ctrl+4" = "window-move-to-workspace --index 4"
+"Mod+5" = "workspace-switch --index 5"
+"Mod+Ctrl+5" = "window-move-to-workspace --index 5"
+"Mod+6" = "workspace-switch --index 6"
+"Mod+Ctrl+6" = "window-move-to-workspace --index 6"
+"Mod+7" = "workspace-switch --index 7"
+"Mod+Ctrl+7" = "window-move-to-workspace --index 7"
+"Mod+8" = "workspace-switch --index 8"
+"Mod+Ctrl+8" = "window-move-to-workspace --index 8"
+"Mod+9" = "workspace-switch --index 9"
+"Mod+Ctrl+9" = "window-move-to-workspace --index 9"
+
+"Mod+Home" = "column-focus-first"
+"Mod+End" = "column-focus-last"
+"Mod+Ctrl+Home" = "column-move-to-first"
+"Mod+Ctrl+End" = "column-move-to-last"
+"Mod+BracketLeft" = "window-consume-or-expel-left"
+"Mod+BracketRight" = "window-consume-or-expel-right"
+"Mod+Comma" = "window-consume-left"
+"Mod+Period" = "window-consume-or-expel-right"
+"Mod+Shift+Minus" = "window-modify-secondary-extent -0.1"
+"Mod+Shift+Equal" = "window-modify-secondary-extent +0.1"
+"Mod+Shift+P" = "dpms-off"
+"Mod+Ctrl+C" = "column-center"
+"Mod+Ctrl+F" = "window-toggle-maximize-to-edges"
+"Ctrl+Alt+Delete" = { action = "session-quit", repeat = false }
+"XF86AudioPlay" = "spawn noctalia msg media toggle"
+"XF86AudioNext" = "spawn noctalia msg media next"
+"XF86AudioPrev" = "spawn noctalia msg media previous"
+"Mod+Ctrl+U" = "window-move-to-workspace-next"
+"Mod+Shift+U" = "workspace-move-down"
+"Mod+Ctrl+I" = "window-move-to-workspace-previous"
+"Mod+Shift+I" = "workspace-move-up"
+"Mod+Page_Down" = "workspace-next"
+"Mod+Ctrl+Page_Down" = "window-move-to-workspace-next"
+"Mod+Shift+Page_Down" = "workspace-move-down"
+"Mod+Page_Up" = "workspace-previous"
+"Mod+Ctrl+Page_Up" = "window-move-to-workspace-previous"
+"Mod+Shift+Page_Up" = "workspace-move-up"
+
+[[window_rule]]
+match.app_id = "^get-string$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1020, height = 900 }
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.UmbrielSharePicker$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.UmbrielShortcuts$"
+default_floating = true
+default_floating_size_px = { width = 940, height = 640 }
+
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture)$"
+default_floating = true
+default_maximize = false
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+[[window_rule]]
+match.title = "^notificationtoasts_.+_desktop"
+default_position = { x = 0, y = 0, anchor = "bottom_right" }
+default_focused = false
+default_pinned = true

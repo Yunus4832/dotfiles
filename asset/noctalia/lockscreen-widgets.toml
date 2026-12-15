@@ -1,0 +1,89 @@
+[lockscreen_widgets]
+enabled = true
+schema_version = 2
+widget_order = [ "clock_main", "lockscreen-login-box@DP-1", "lockscreen-login-box@eDP-1" ]
+
+[lockscreen_widgets.grid]
+cell_size = 16
+major_interval = 4
+visible = false
+
+# 内屏时钟和登录框使用 1560 × 1040 的逻辑坐标。
+[lockscreen_widgets.widget.clock_main]
+box_height = 181.47715759277344
+box_width = 466.8877258300781
+cx = 780.0
+cy = 395.0908203125
+output = "eDP-1"
+placement_height = 1040.0
+placement_width = 1560.0
+rotation = 0.006717681884765625
+type = "clock"
+
+[lockscreen_widgets.widget.clock_main.settings]
+background = false
+center_text = true
+clock_style = "digital"
+color = "#FFFFFF"
+format = "{:%H:%M}"
+shadow = true
+
+# 外屏保留锁屏背景，隐藏登录框。
+[lockscreen_widgets.widget."lockscreen-login-box@DP-1"]
+box_height = 196.0
+box_width = 810.0
+cx = 960.0
+cy = 897.5703125
+enabled = false
+output = "DP-1"
+placement_height = 1080.0
+placement_width = 1920.0
+rotation = 0.0
+type = "login_box"
+
+[lockscreen_widgets.widget."lockscreen-login-box@DP-1".settings]
+background_color = "surface_container"
+background_opacity = 0.88
+background_radius = 12.0
+center_password_text = false
+input_opacity = 1.0
+input_radius = 6.0
+layout = "regular"
+show_caps_lock = true
+show_keyboard_layout = true
+show_login_button = true
+show_media = true
+show_media_controls = true
+show_password_reveal = true
+show_session_buttons = true
+show_unlock_hint = true
+show_weather = true
+
+[lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+box_height = 70.0
+box_width = 400.0
+cx = 780.0
+cy = 520.0
+output = "eDP-1"
+placement_height = 1040.0
+placement_width = 1560.0
+rotation = 0.0
+type = "login_box"
+
+[lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+background_color = "surface_container"
+background_opacity = 0.0
+background_radius = 12.0
+center_password_text = true
+input_opacity = 0.5
+input_radius = 16.0
+layout = "compact"
+show_caps_lock = true
+show_keyboard_layout = false
+show_login_button = false
+show_media = false
+show_media_controls = false
+show_password_reveal = false
+show_session_buttons = false
+show_unlock_hint = false
+show_weather = false

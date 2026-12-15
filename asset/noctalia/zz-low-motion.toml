@@ -1,0 +1,13 @@
+# Optional: reduce redraws on the GM45.
+[shell.animation]
+enabled = false
+
+[lockscreen]
+transition = ["fade"]
+transition_duration = 200.0
+
+[wallpaper]
+transition_duration = 200.0
+
+[control_center.media]
+show_visualizer = false

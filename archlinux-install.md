@@ -64,8 +64,7 @@ sudo pacman -Syuu
 | `zsh` | 功能更丰富的 Shell |
 | `tmux` | 终端复用工具 |
 | `dtach` / `dvtm` | 更轻量的终端复用/平铺窗口工具 |
-| `foot` | 终端模拟器（资源占用低，可选） |
-| `konsole` | KDE 环境终端模拟器 |
+| `foot` | 默认 Wayland 终端 |
 | `rofi` | 程序启动器（已支持 Wayland） |
 
 ### 文件管理
@@ -75,7 +74,9 @@ sudo pacman -Syuu
 | `yazi` | 终端文件管理器 |
 | `vifm` | Vim 风格文件管理器 |
 | `nnn` | 极简文件管理器 |
-| `dolphin` | KDE 环境文件管理器 |
+| `file-roller` | 图形化压缩包管理器 |
+| `7zip` | 7z 压缩与解压 |
+| `zenity` | GTK 对话框 |
 
 ### 搜索与文本处理
 
@@ -136,22 +137,15 @@ sudo pacman -Syuu
 | `qemu` | 虚拟机 |
 | `qemu-ui-curses` | QEMU 终端模式 UI |
 
-### 桌面环境 (KDE)
-
-| 软件包 | 说明 |
-|--------|------|
-| `plasma` | KDE 桌面环境（可选，也可用窗口管理器） |
-| `sddm` | 登录管理器（可选，可直接在 tty 启动 WM/DE） |
-| `ark` | KDE 解压缩工具 |
-| `konsole` | KDE 终端模拟器 |
-| `flatpak` | 软件沙盒环境 |
-
 ### 窗口管理器 (Wayland)
 
 | 软件包 | 说明 |
 |--------|------|
 | `niri` | 卷轴式平铺窗口管理器，提供原生截图 |
-| `noctalia` | Niri 默认桌面 Shell，提供区域截图和标注 |
+| `umbriel` | 可选，支持按工作区切换滚动、堆叠、二分和主从布局 |
+| `noctalia` | 两种合成器共用的桌面 Shell，提供区域截图和标注 |
+| `greetd`、`noctalia-greeter` | 可选图形登录方案，需单独配置 |
+| `flatpak` | 沙箱应用管理 |
 
 ### Wayland 组件
 
@@ -160,7 +154,6 @@ sudo pacman -Syuu
 | `xdg-desktop-portal` | 桌面门户服务 |
 | `xdg-desktop-portal-gtk` | GTK 后端（文件选择器等功能依赖） |
 | `gnome-keyring` | 密钥环与 Secret portal 后端 |
-| `xorg-xrandr` | X11 显示器管理（SDDM 依赖） |
 | `xwayland-satellite` | Niri 依赖的 XWayland 支持 |
 | `chafa` | 终端图片查看器 |
 | `wl-clipboard` | Wayland 剪切板 |
@@ -194,7 +187,10 @@ sudo systemctl enable --now bluetooth.service
 | `fcitx5-cn-meta` | 中文元包 |
 | `fcitx5-qt` | Qt 支持 |
 | `fcitx5-gtk` | GTK 支持 |
-| `fcitx5-configtool` | 输入法配置工具 |
+
+已安装 WowType 的设备可通过 `wowtype-config` 打开设置，图形界面需要 `python-gobject`、`gtk4` 和 `libadwaita`。使用 systemd XDG 自启动的设备执行 `cctl apply fcitx5` 后，运行 `systemctl --user daemon-reload` 和 `systemctl --user restart app-org.fcitx.Fcitx5@autostart.service`。托盘的“配置”会在该服务内打开 WowType，缺少 `wowtype-config` 时跳过重定向。
+
+全局快捷键和行为设置保存在 `~/.config/fcitx5/config`，输入法分组在 `~/.config/fcitx5/profile`。手动修改配置后，可执行 `fcitx5-remote -r` 重新加载。
 
 ### 浏览器
 
@@ -335,7 +331,7 @@ XWayland 仅在整数倍缩放下才能清晰显示。两种方案：
 Xft.dpi=192
 ```
 
-### 非 KDE 环境中 File Picker 无法使用
+### Wayland 文件选择器
 
 Niri 使用 GTK 后端提供文件选择器。确认已安装并部署对应配置：
 
@@ -345,11 +341,13 @@ cctl apply xdg-desktop-portal
 systemctl --user restart xdg-desktop-portal.service
 ```
 
-### Niri 会话的身份验证和密钥环
+### 登录管理器与密钥环
 
 安装 `polkit-gnome` 和 `gnome-keyring`。两者都已列入 Arch 软件包清单。运行 `cctl apply niri` 部署 Niri 配置，身份验证代理会在下次启动 Niri 时运行。
 
-使用 TTY 密码登录并希望自动解锁密钥环时，用 `sudoedit /etc/pam.d/login` 检查 PAM 配置。若尚无对应条目，在 `auth include system-local-login` 和 `session include system-local-login` 之后分别添加下面两行。Login 密钥环应使用与系统登录相同的密码。
+默认可以从 TTY 启动。需要图形登录时，单独安装 `noctalia-greeter` 和 `greetd`。备份现有配置，再参照 [greetd 模板](asset/greetd/config.toml) 设置 `/etc/greetd/config.toml`。将[外观模板](asset/greetd/greeter.toml) 放到 `/var/lib/noctalia-greeter/greeter.toml`，将选定的背景复制为同目录的 `wallpaper.png`，确保 greeter 用户可读。用户名、上次登录会话、显示器布局和缩放留给本机。验证 `noctalia-greeter sessions` 后再选择是否切换登录服务。
+
+密码登录时若要自动解锁密钥环，TTY 检查 `/etc/pam.d/login`，greetd 检查 `/etc/pam.d/greetd`。若尚无对应条目，在 `auth include system-local-login` 和 `session include system-local-login` 之后分别添加下面两行。Login 密钥环应使用与系统登录相同的密码。
 
 ```text
 auth       optional    pam_gnome_keyring.so
@@ -358,7 +356,7 @@ session    optional    pam_gnome_keyring.so auto_start
 
 Secret Service 的 D-Bus 启动配置由 `gnome-keyring` 软件包提供，位于 `/usr/share/dbus-1/services/org.freedesktop.secrets.service`。
 
-### Niri 会话中的 Secret Portal
+### Wayland 会话中的 Secret Portal
 
 部分桌面应用会通过 xdg-desktop-portal 的 Secret 接口保存登录凭据。如果 Niri 会话没有可用的 Secret portal，应用可能每次启动都要求重新登录。
 
@@ -378,7 +376,7 @@ org.freedesktop.impl.portal.FileChooser=gtk
 org.freedesktop.impl.portal.Secret=gnome-keyring
 ```
 
-通过 SDDM 或 `niri-session` 启动时，Niri 会向 systemd 和 D-Bus 导入桌面标识。
+使用 `niri-session` 或 `start-umbriel` 启动桌面。Umbriel 的 `umbriel-portals.conf` 优先使用 Umbriel 后端，文件选择和外观交给 GTK，密钥交给 GNOME Keyring。
 
 修改配置后重启 Niri 会话，或重启用户级 portal 服务：
 
@@ -419,27 +417,6 @@ polkit.addRule(function(action, subject) {
         return polkit.Result.YES;
     }
 });
-```
-
-### SDDM 多显示器配置
-
-**开启 HiDPI** — `/etc/sddm.conf.d/hidpi.conf`：
-
-```ini
-[Wayland]
-EnableHiDPI=true
-
-[X11]
-EnableHiDPI=true
-
-[General]
-GreeterEnvironment=QT_SCREEN_SCALE_FACTORS=2,QT_FONT_DPI=192
-```
-
-**单显示器登录** — `/usr/share/sddm/scripts/Xsetup`（根据实际调整）：
-
-```bash
-xrandr --output eDP-1 --mode 2880x1800 --output DP-2 --off
 ```
 
 ### Podman 报错 "kernel does not support overlay fs"

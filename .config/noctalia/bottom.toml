@@ -1,0 +1,45 @@
+# 底栏由第二条 Bar 提供，避免与原生 Dock 重复。
+[dock]
+enabled = false
+
+[bar]
+order = ["default", "bottom"]
+
+[bar.bottom]
+position = "bottom"
+margin_edge = 0
+margin_ends = 0
+reserve_space = false
+auto_hide = true
+smart_auto_hide = false
+auto_hide_delay_ms = 250
+auto_hide_reserve_space = false
+show_on_workspace_switch = false
+thickness = 48
+scale = 1.35
+padding = 18
+widget_spacing = 16
+background_opacity = 0.8
+concave_edge_corners = false
+radius = 0
+radius_top_left = 0
+radius_top_right = 0
+radius_bottom_left = 0
+radius_bottom_right = 0
+shadow = false
+start = ["launcher", "taskbar"]
+center = []
+end = []
+
+[widget.launcher]
+type = "launcher"
+glyph = "grid-dots"
+
+[widget.taskbar]
+type = "taskbar"
+pinned = ["foot", "firefox"]
+show_running = true
+group_by_workspace = false
+item_spacing = 10
+icon_scale = 1.5
+show_active_indicator = false

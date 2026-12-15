@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Yazi (Foot)
+Icon=yazi
+TryExec=foot
+Exec=foot yazi %f
+Terminal=false
+NoDisplay=true
+MimeType=inode/directory;
+Categories=System;FileTools;FileManager;

@@ -32,7 +32,3 @@ transition_duration = 450.0
 
 [wallpaper.default]
 path = "~/.config/wallpapers/wallpaper.png"
-
-[lockscreen]
-enabled = true
-lock_before_suspend = false

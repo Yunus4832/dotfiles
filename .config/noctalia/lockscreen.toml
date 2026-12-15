@@ -1,0 +1,4 @@
+[lockscreen]
+enabled = true
+lock_before_suspend = false
+transition = []

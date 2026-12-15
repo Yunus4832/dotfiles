@@ -1,2 +1,8 @@
 .update-package-cache
 /.config/vim/plugged/
+
+# Device-specific display layouts and local overrides
+/.config/niri/outputs.kdl
+/.config/umbriel/outputs.toml
+/.config/noctalia/zz-*.toml
+/.config/noctalia/lockscreen-widgets.toml

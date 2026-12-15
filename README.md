@@ -50,11 +50,12 @@ cctl uninstall                            # 删除安装的入口，保留配置
 
 ### 一个配置项管理多个路径
 
-例如，以下两行共同组成 `fcitx5` 配置项，每行仍使用原来的七列格式。
+例如，以下三行共同组成 `fcitx5` 配置项，每行仍使用原来的七列格式。
 
 ```text
 fcitx5|.local/share/fcitx5/themes|~/.local/share/fcitx5/themes|fcitx5|||
 fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|fcitx5|||
+fcitx5|.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.conf|~/.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.conf|fcitx5,systemd|||
 ```
 
 - `cctl ls` 每个名称显示一行，后续各列为目标路径，以制表符分隔。
@@ -64,21 +65,42 @@ fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|f
 
 ### Niri 会话语言
 
-`cctl apply niri` 部署 `~/.config/niri/` 和 `~/.config/systemd/user/niri.service.d/environment.conf`。首次部署或修改服务配置后运行 `systemctl --user daemon-reload`。下次从 SDDM 选择 Niri 或从 TTY 运行 `niri-session` 时，服务会读取 `~/.config/niri/environment.conf`，并在启动前将指定的语言变量同步到 systemd 用户管理器和 D-Bus。直接运行 `niri` 或 `niri --session` 会绕过该服务。
+`cctl apply niri` 部署 `~/.config/niri/` 和 `~/.config/systemd/user/niri.service.d/environment.conf`。首次部署或修改服务配置后运行 `systemctl --user daemon-reload`。下次从登录管理器选择 Niri 或从 TTY 运行 `niri-session` 时，服务会读取 `~/.config/niri/environment.conf`，并在启动前将指定的语言变量同步到 systemd 用户管理器和 D-Bus。直接运行 `niri` 或 `niri --session` 会绕过该服务。
 
 切换桌面前请先注销。用户管理器和已有的 tmux 服务可能跨会话存活，注销不保证重置所有进程的环境。
 
+### Umbriel 与 Niri
+
+两种合成器独立部署，共用 Noctalia、Rofi、Foot、壁纸和 GTK 文件选择器。先执行 `cctl apply wallpapers foot foot-yazi rofi xdg-desktop-portal noctalia`。保留现有文件关联，若要用 Foot + Yazi 打开目录，执行 `xdg-mime default foot-yazi.desktop inode/directory`。
+
+| 会话 | 部署 | TTY 启动 | 本机显示器配置 |
+|---|---|---|---|
+| Umbriel | `cctl apply umbriel` | `start-umbriel` | `~/.config/umbriel/outputs.toml` |
+| Niri | `cctl apply niri` | `niri-session` | `~/.config/niri/outputs.kdl` |
+
+Umbriel 按需安装。部署配置不会安装合成器、切换默认会话或覆盖屏幕布局。修改用户服务配置后运行 `systemctl --user daemon-reload`。Umbriel 启动后会刷新已在运行的 Portal，以免它沿用上次会话的环境。两个会话的 Secret Portal 都指定 GNOME Keyring，已有加密数据的设备切换后端前需先备份并验证迁移。
+
+Umbriel 中用 `Mod+T` 在滚动和堆叠布局间切换，堆叠模式下用 `Mod+Alt+←/→` 左右分屏。`Mod+Alt+S/T/D/M` 分别选择滚动、堆叠、二分和主从布局。`Mod+Ctrl+H/L` 移动整列。
+
 ### Noctalia 5 桌面配置
 
-Niri 默认启动 Noctalia 和 polkit-gnome。Arch 上先安装 `noctalia`、`niri`、`rofi` 和 `polkit-gnome`，再运行 `cctl apply wallpapers rofi noctalia niri`。首次部署后运行 `systemctl --user daemon-reload`，重新登录 Niri。无需额外启用 Noctalia 自启动服务。
+两种会话均启动 Noctalia 和 polkit-gnome，无需额外启用自启动服务。greetd 和 Noctalia Greeter 只提供[手动安装模板](archlinux-install.md#登录管理器与密钥环)，不随 `cctl apply` 写入系统目录。
 
 `Mod+D` 打开 Rofi，`Mod+Shift+Q` 调用 Noctalia 锁屏，音量、静音、麦克风和亮度按键使用 Noctalia IPC。锁屏和空闲熄屏均由 Noctalia 管理。
 
-`F1` 调用 Noctalia，选区后进入标注界面。Niri 原生截图保留三个快捷键，`Print` 打开截图界面，`Ctrl+Print` 截取当前屏幕，`Alt+Print` 截取当前窗口。
+`F1` 调用 Noctalia，选区后进入标注界面。Umbriel 的 Print 系列快捷键调用 Noctalia。Niri 原生截图保留三个快捷键，`Print` 打开截图界面，`Ctrl+Print` 截取当前屏幕，`Alt+Print` 截取当前窗口。
 
-- `config.toml` 管理深色主题、居中面板、通知、壁纸和锁屏，色板在 `palettes/RoundedGray.json`。
-- `bar.toml` 管理通栏布局和组件。`idle.toml` 设置空闲 30 分钟锁屏、35 分钟熄屏，不自动挂起。休眠前锁屏单独由 `lock_before_suspend` 控制，当前值为 `false`。
-- 只同步 `~/.config/noctalia/` 中的公共设置。图形界面写入的 `~/.local/state/noctalia/settings.toml` 优先级更高。保留各机的显示器布局、壁纸选择、位置和指纹设置，不把该文件或历史记录加入仓库。
+- `config.toml` 管理深色主题、居中面板、通知和壁纸，色板在 `palettes/RoundedGray.json`。
+- `bar.toml` 管理顶部状态栏。`bottom.toml` 用第二条 Bar 实现底部全宽、左对齐的自动隐藏任务栏，固定 Foot 和 Firefox，并关闭原生 Dock。
+- `idle.toml` 设置空闲 30 分钟锁屏、35 分钟熄屏，不自动挂起。`lockscreen.toml` 关闭锁屏过渡动画，休眠前锁屏沿用 `lock_before_suspend = false`。
+- `asset/noctalia/` 下的模板可按需复制到 `~/.config/noctalia/`。其中 `lockscreen-widgets.toml` 使用 1560×1040 逻辑尺寸的 `eDP-1`，隐藏 `DP-1` 登录框。其他设备可用 `noctalia msg lockscreen-widgets-edit` 调整。旧显卡可选 `zz-low-motion.toml` 减少动画和频谱绘制。
+- GUI 写入的 `~/.local/state/noctalia/settings.toml` 优先级更高。各机的布局、位置、壁纸选择、指纹设置、密钥和历史记录均留在本地。部署后可运行 `noctalia config validate` 和 `noctalia msg config-reload`。
+
+### 输入法与代理
+
+`cctl apply fcitx5` 同步主题、经典界面和 WowType 托盘配置入口。保留各机的 `config`、`profile`、引擎设置与词库，避免在双拼设备覆盖输入法列表。详见[输入法](archlinux-install.md#输入法)。
+
+Mihomo 的公共规则仅为 Flathub 下载域名 `dl.flathub.org` 增加直连。各机的 `config.yaml.patch`、订阅与运行缓存不入库。
 
 ### Niri 显示器布局
 
@@ -108,7 +130,11 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 | 终端复用 | `tmux`               | 终端会话管理                 |
 | 版本管理 | `git`                | 全局 Git 配置                |
 | WM       | `niri`               | Wayland 卷轴式平铺窗口管理器 |
-| 桌面     | `noctalia`           | Niri 默认桌面 Shell          |
+| WM       | `umbriel`            | 多布局 Wayland 合成器        |
+| 桌面     | `noctalia`           | 两种会话共用的桌面 Shell     |
+| 壁纸     | `wallpapers`         | 桌面壁纸                     |
+| 文件管理 | `foot-yazi`          | 在 Foot 中打开 Yazi          |
+| 输入法   | `fcitx5`             | 主题、候选框与配置入口       |
 | 启动器   | `rofi`               | 程序启动器                   |
 | 终端     | `foot`               | 轻量终端模拟器               |
 | 代理     | `mihomo`             | 网络代理                     |

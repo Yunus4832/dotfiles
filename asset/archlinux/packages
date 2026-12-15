@@ -18,6 +18,9 @@ dvtm
 foot
 rofi
 yazi
+file-roller
+7zip
+zenity
 ripgrep
 the_silver_searcher
 fd
@@ -61,7 +64,6 @@ xdg-desktop-portal
 xdg-user-dirs
 xdg-desktop-portal-gtk
 gnome-keyring
-xorg-xrandr
 xwayland-satellite
 chafa
 wl-clipboard
@@ -71,6 +73,5 @@ fcitx5-chinese-addons
 fcitx5-cn-meta
 fcitx5-qt
 fcitx5-gtk
-fcitx5-configtool
 mihomo
 paru
