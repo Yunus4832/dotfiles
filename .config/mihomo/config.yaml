@@ -245,6 +245,7 @@ rule-providers:
 # ── 路由规则
 rules:
   - DOMAIN,localhost,DIRECT
+  - DOMAIN,dl.flathub.org,DIRECT
   # Antigravity IDE、语言服务和 CLI 的外部连接优先使用 AIGC。
   - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
   - IP-CIDR6,::1/128,DIRECT,no-resolve
