@@ -1,7 +1,7 @@
 [shell]
 corner_radius_scale = 1.0
 setup_wizard_enabled = false
-clipboard_enabled = false
+clipboard_enabled = true
 
 [shell.panel]
 control_center_placement = "floating"

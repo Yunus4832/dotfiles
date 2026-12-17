@@ -21,7 +21,7 @@ capsule_thickness = 0.74
 capsule_opacity = 0.9
 start = ["workspaces", "media"]
 center = ["clock"]
-end = ["volume", "bluetooth", "network", "ram", "cpu", "battery", "tray", "notifications", "control-center"]
+end = ["volume", "bluetooth", "network", "ram", "cpu", "battery", "tray", "clipboard", "notifications", "control-center"]
 
 [widget.clock]
 type = "clock"
