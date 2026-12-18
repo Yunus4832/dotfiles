@@ -15,6 +15,7 @@ xdg-desktop-portal|.config/xdg-desktop-portal|~/.config/xdg-desktop-portal|xdg-d
 user-dirs|.config/user-dirs.dirs|~/.config/user-dirs.dirs|xdg-user-dirs|||
 foot|.config/foot|~/.config/foot|foot|||
 foot-yazi|.local/share/applications/foot-yazi.desktop|~/.local/share/applications/foot-yazi.desktop|foot,yazi|||
+yazi|.config/yazi|~/.config/yazi|yazi,python,openssh|||
 mihomo|.config/mihomo|~/.config/mihomo|mihomo||.cctl/hooks/mihomo-post.sh|
 typora|.config/Typora/themes|~/.config/Typora/themes|typora|||
 fcitx5|.local/share/fcitx5/themes|~/.local/share/fcitx5/themes|fcitx5|||

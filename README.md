@@ -63,6 +63,20 @@ fcitx5|.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.con
 - `cctl update` 与 `apply` 行为相同。`--all` 按名称首次出现的顺序部署，每组一次。
 - `cctl remove fcitx5` 会移除整组注册记录和仓库内对应的源文件，保留已部署文件。仅需拆出单个路径时，可直接编辑 `.cctl/entries` 中对应行的名称。
 
+### Yazi 与 SFTP
+
+执行 `./bin/cctl apply yazi zsh` 后新开终端。配置按 Yazi 26.9.1 验证，连接插件还使用 Python 3.11 以上版本和 OpenSSH 客户端。
+
+- 从 Zsh 运行 `y` 或 `y ~code`。`q` 保留终端目录，`Q` 跟随最后浏览的本地目录。
+- `tt` 新建标签，`[` 和 `]` 切换，`Ctrl+C` 关闭当前标签。`Tab` 查看详情，回车进入目录或打开文件。
+- `g p` 前往项目目录，`g d` 前往下载目录，`g D` 前往桌面，`g .` 前往 dotfiles。
+- `g s` 输入 `用户@主机:端口`。有历史时按数字直连，或用 `j/k` 和回车选择。`n` 新建，`e` 编辑，`d` 移除记录。
+- 已注册且匹配的服务优先使用原生标签。临时连接会打开包含本地和远程标签的 Yazi 子会话。`y` 复制，切到目标标签后按 `p` 粘贴。常见 UTF-8 文本在 64 KiB 以内可直接预览，`i` 下载到预览缓存。
+
+每台电脑单独配置 SSH 密钥。可用 `YAZI_SFTP_KEY` 指定密钥，连接用户名为 `phone` 的服务时可用本机的 `~/.ssh/pocketsftp`。首次连接请核对服务端指纹。插件的连接前检查不能代替 SSH 会话内的主机密钥验证。
+
+服务器别名保存在本机 `~/.config/yazi/vfs.toml`，最近连接保存在 `$XDG_STATE_HOME/yazi/sftp-recent`（默认 `~/.local/state/yazi/sftp-recent`）。私钥、配对状态和历史记录不随 dotfiles 分发。
+
 ### Niri 会话语言
 
 `cctl apply niri` 部署 `~/.config/niri/` 和 `~/.config/systemd/user/niri.service.d/environment.conf`。首次部署或修改服务配置后运行 `systemctl --user daemon-reload`。下次从登录管理器选择 Niri 或从 TTY 运行 `niri-session` 时，服务会读取 `~/.config/niri/environment.conf`，并在启动前将指定的语言变量同步到 systemd 用户管理器和 D-Bus。直接运行 `niri` 或 `niri --session` 会绕过该服务。

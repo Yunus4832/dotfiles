@@ -1,0 +1,13 @@
+[mgr]
+# 与 Zsh 的 ~code、~temp 和 XDG_DOWNLOAD_DIR 保持一致。
+prepend_keymap = [
+    { on = "q", run = "quit --no-cwd-file", desc = "退出并保留终端目录" },
+    { on = "Q", run = "quit", desc = "退出并切换终端目录（通过 y 启动）" },
+    { on = "<Enter>", run = "plugin smart-enter", desc = "进入目录或打开文件" },
+    { on = [ "g", "s" ], run = "plugin sftp", desc = "连接 SFTP 服务器" },
+    { on = "i", run = "plugin sftp-preview", desc = "下载当前 SFTP 文件到预览缓存" },
+    { on = [ "g", "p" ], run = "cd ~/Desktop/code", desc = "项目目录" },
+    { on = [ "g", "d" ], run = "cd ~/Desktop/temp", desc = "下载和临时文件" },
+    { on = [ "g", "." ], run = "cd ~/dotfiles", desc = "Dotfiles 仓库" },
+    { on = [ "g", "D" ], run = "cd ~/Desktop", desc = "桌面" },
+]

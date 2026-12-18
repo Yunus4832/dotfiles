@@ -6,3 +6,8 @@
 /.config/umbriel/outputs.toml
 /.config/noctalia/zz-*.toml
 /.config/noctalia/lockscreen-widgets.toml
+
+# Yazi 的服务器配置和本地补丁按设备维护
+/.config/yazi/vfs.toml
+/.config/yazi/*.patch
+/.config/yazi/**/__pycache__/

@@ -4,6 +4,7 @@ dhcpcd
 net-tools
 openbsd-netcat
 autossh
+openssh
 lftp
 vim
 gvim

@@ -1,0 +1,8 @@
+[mgr]
+sort_by = "natural"
+linemode = "size"
+
+[plugin]
+prepend_previewers = [
+    { mime = "vfs/{absent,stale}", run = "sftp-preview" },
+]

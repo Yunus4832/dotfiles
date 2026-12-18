@@ -79,6 +79,23 @@ if [ -d $DESKTOP_DIR ]; then
     fi
 fi
 
+# Yazi: q 保留当前目录，Q 切换到最后浏览的目录。
+if command -v yazi >/dev/null; then
+    y() {
+        local file cwd
+        file=$(mktemp "${TEMP_PATH}/.yazi-cwd.XXXXXXXX") || return 1
+        {
+            yazi "$@" --cwd-file="$file" || return $?
+            cwd=$(<"$file")
+            if [[ -d $cwd && $cwd != "$PWD" ]]; then
+                builtin cd -- "$cwd"
+            fi
+        } always {
+            command rm -f -- "$file"
+        }
+    }
+fi
+
 # emacs aliases
 if command -v emacs > /dev/null; then
     # emacs editor
