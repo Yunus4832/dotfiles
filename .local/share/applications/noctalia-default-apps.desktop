@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Default Apps (Noctalia)
+Name[zh_CN]=默认应用 (Noctalia)
+Comment=Choose default applications for files and links
+Comment[zh_CN]=设置文件和链接的默认打开方式
+TryExec=noctalia
+Exec=noctalia msg panel-open thaer99ob/default-apps:manager
+Icon=noctalia
+Terminal=false
+StartupNotify=false
+Categories=Settings;DesktopSettings;
+Keywords=default;apps;applications;mime;associations;noctalia;
+Keywords[zh_CN]=默认应用;文件关联;打开方式;Default Apps;MIME;Noctalia;

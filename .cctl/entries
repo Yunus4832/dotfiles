@@ -9,6 +9,7 @@ niri|.config/systemd/user/niri.service.d/environment.conf|~/.config/systemd/user
 umbriel|.config/umbriel/config.toml|~/.config/umbriel/config.toml|noctalia,rofi,polkit-gnome|||
 umbriel|.config/systemd/user/umbriel.service.d/portal.conf|~/.config/systemd/user/umbriel.service.d/portal.conf|systemd|||
 noctalia|.config/noctalia|~/.config/noctalia|noctalia|||
+noctalia|.local/share/applications/noctalia-default-apps.desktop|~/.local/share/applications/noctalia-default-apps.desktop|noctalia,xdg-utils,patch||.cctl/hooks/noctalia-default-apps-post.sh|
 wallpapers|.config/wallpapers|~/.config/wallpapers||||
 rofi|.config/rofi|~/.config/rofi|rofi|||
 xdg-desktop-portal|.config/xdg-desktop-portal|~/.config/xdg-desktop-portal|xdg-desktop-portal,xdg-desktop-portal-gtk|||
@@ -16,6 +17,7 @@ user-dirs|.config/user-dirs.dirs|~/.config/user-dirs.dirs|xdg-user-dirs|||
 foot|.config/foot|~/.config/foot|foot|||
 foot-yazi|.local/share/applications/foot-yazi.desktop|~/.local/share/applications/foot-yazi.desktop|foot,yazi|||
 yazi|.config/yazi|~/.config/yazi|yazi,python,openssh|||
+bookokrat|.local/share/applications/bookokrat.desktop|~/.local/share/applications/bookokrat.desktop|bookokrat-bin,foot,desktop-file-utils||.cctl/hooks/bookokrat-post.sh|
 mihomo|.config/mihomo|~/.config/mihomo|mihomo||.cctl/hooks/mihomo-post.sh|
 typora|.config/Typora/themes|~/.config/Typora/themes|typora|||
 fcitx5|.local/share/fcitx5/themes|~/.local/share/fcitx5/themes|fcitx5|||

@@ -18,7 +18,9 @@ cd ~/dotfiles
 ## 命令
 
 ```bash
-./bin/cctl ls                                     # 列出配置项
+./bin/cctl ls                                     # 终端中按组对齐，管道中输出 TSV
+./bin/cctl ls --pretty                            # 强制使用分组排版
+./bin/cctl ls --tsv                               # 强制使用制表符分隔的原始格式
 ./bin/cctl apply foot                             # 部署指定的通用配置项
 ./bin/cctl update foot                            # apply 的别名；仓库 → 配置目录
 ./bin/cctl apply vim                              # 部署到 ~/.config/vim
@@ -58,10 +60,28 @@ fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|f
 fcitx5|.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.conf|~/.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.conf|fcitx5,systemd|||
 ```
 
-- `cctl ls` 每个名称显示一行，后续各列为目标路径，以制表符分隔。
+- `cctl ls` 在终端中按配置组对齐，每个目标路径一行。长路径优先在目录分隔符后换行，窄窗口中组名独占一行。可用 `COLUMNS=80 cctl ls --pretty` 指定显示宽度。
+- 管道、重定向和 `cctl ls --tsv` 保留原始格式，每组一行，第一列为名称，后续各列为目标路径，以制表符分隔。
 - `cctl apply fcitx5` 先检查整组源路径、hook 和软件包依赖，再按注册顺序逐个部署。每个目标独立应用本地补丁和对应的 sctl 补丁。运行中出错会停止该组，已成功的目标保留更改。单文件失败时恢复该文件，目录和 hook 的副作用不会自动回滚。
 - `cctl update` 与 `apply` 行为相同。`--all` 按名称首次出现的顺序部署，每组一次。
 - `cctl remove fcitx5` 会移除整组注册记录和仓库内对应的源文件，保留已部署文件。仅需拆出单个路径时，可直接编辑 `.cctl/entries` 中对应行的名称。
+
+### 默认应用与 Bookokrat
+
+Arch 还原清单包含 AUR 包 `bookokrat-bin`。安装后执行 `./bin/cctl apply bookokrat`，注册通过 Foot 打开 PDF、EPUB 和 DjVu 的桌面入口。部署时保留各设备现有的默认应用。
+
+文件关联由各设备独立管理，`~/.config/mimeapps.list` 不进仓库。使用 Noctalia 时，先在插件管理中启用社区插件 [Default Apps](https://noctalia.dev/plugins/community/default-apps)，再执行以下命令。
+
+```bash
+./bin/cctl apply noctalia
+noctalia msg config-reload
+```
+
+在 Noctalia 启动器输入 `/apps`，或在 Rofi 中搜索「默认应用」。[分类补丁](asset/noctalia/default-apps.patch) 将 Markdown、HTML 从 Code Editor 中分离，并增加 EPUB 和 DjVu。每台设备自行选择应用，部署不会修改已有文件关联。
+
+下拉框优先通过 GIO 查询该分类下各 MIME 类型的关联应用，包括支持对应格式但设置了 `NoDisplay=true` 的程序。下拉框末尾的「选择其他应用…」可按名称或桌面文件 ID 搜索能接收文件或 URI 的程序。点击 Apply 后才写入系统设置，修改会作用于该分类下的全部格式。缺少 `python-gobject` 时回退到原插件的扫描方式。
+
+[后置脚本](.cctl/hooks/noctalia-default-apps-post.sh) 从已安装的社区版本生成同 ID 的本地覆盖，默认位于 `~/.local/share/noctalia/plugins/default-apps/`。未安装插件时跳过。不要直接编辑生成目录。社区插件更新后重新执行以上命令。若界面仍使用旧脚本，在插件管理中停用并重新启用 Default Apps。若补丁冲突，原覆盖仍可使用。要恢复原版，移走带有 `.cctl-default-apps` 标记的覆盖目录并重载 Noctalia。下次部署时仍会重新生成。
 
 ### Yazi 与 SFTP
 
@@ -69,6 +89,7 @@ fcitx5|.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.con
 
 - 从 Zsh 运行 `y` 或 `y ~code`。`q` 保留终端目录，`Q` 跟随最后浏览的本地目录。
 - `tt` 新建标签，`[` 和 `]` 切换，`Ctrl+C` 关闭当前标签。`Tab` 查看详情，回车进入目录或打开文件。
+- Markdown 文件按扩展名匹配，回车通过 `xdg-mime` 和 `gtk-launch` 调用本机默认 Markdown 应用，启动失败时回退到 `gio open`。按 `O` 仍可选择 `$EDITOR`。
 - `g p` 前往项目目录，`g d` 前往下载目录，`g D` 前往桌面，`g .` 前往 dotfiles。
 - `g s` 输入 `用户@主机:端口`。有历史时按数字直连，或用 `j/k` 和回车选择。`n` 新建，`e` 编辑，`d` 移除记录。
 - 已注册且匹配的服务优先使用原生标签。临时连接会打开包含本地和远程标签的 Yazi 子会话。`y` 复制，切到目标标签后按 `p` 粘贴。常见 UTF-8 文本在 64 KiB 以内可直接预览，`i` 下载到预览缓存。
@@ -85,7 +106,7 @@ fcitx5|.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.con
 
 ### Umbriel 与 Niri
 
-两种合成器独立部署，共用 Noctalia、Rofi、Foot、壁纸和 GTK 文件选择器。先执行 `cctl apply wallpapers foot foot-yazi rofi xdg-desktop-portal noctalia`。保留现有文件关联，若要用 Foot + Yazi 打开目录，执行 `xdg-mime default foot-yazi.desktop inode/directory`。
+两种合成器独立部署，共用 Noctalia、Rofi、Foot、壁纸和 GTK 文件选择器。先执行 `cctl apply wallpapers foot foot-yazi rofi xdg-desktop-portal noctalia`。若要用 Foot + Yazi 打开目录，执行 `xdg-mime default foot-yazi.desktop inode/directory`。
 
 | 会话 | 部署 | TTY 启动 | 本机显示器配置 |
 |---|---|---|---|
@@ -147,6 +168,7 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 | WM       | `umbriel`            | 多布局 Wayland 合成器        |
 | 桌面     | `noctalia`           | 两种会话共用的桌面 Shell     |
 | 壁纸     | `wallpapers`         | 桌面壁纸                     |
+| 阅读     | `bookokrat`          | 在 Foot 中打开电子书         |
 | 文件管理 | `foot-yazi`          | 在 Foot 中打开 Yazi          |
 | 输入法   | `fcitx5`             | 主题、候选框与配置入口       |
 | 启动器   | `rofi`               | 程序启动器                   |

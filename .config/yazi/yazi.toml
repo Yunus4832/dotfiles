@@ -6,3 +6,15 @@ linemode = "size"
 prepend_previewers = [
     { mime = "vfs/{absent,stale}", run = "sftp-preview" },
 ]
+
+[opener]
+markdown = [
+    { run = 'app=$(xdg-mime query default text/markdown) && [ -n "$app" ] && gtk-launch "$app" %s || gio open %s', desc = "系统默认 Markdown 应用", orphan = true, for = "linux" },
+]
+
+[open]
+prepend_rules = [
+    # 未缓存或已过期的远程文件仍由 Yazi 先下载。
+    { mime = "vfs/{absent,stale}", use = "download" },
+    { url = "*.{md,markdown}", use = ["markdown", "edit", "reveal"] },
+]

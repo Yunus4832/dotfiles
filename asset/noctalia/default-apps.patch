@@ -1,0 +1,132 @@
+--- panel.luau
++++ panel.luau
+@@ -22,6 +22,4 @@
+   "text/x-lua",
+-  "text/html",
+   "text/css",
+   "application/xml",
+-  "text/markdown",
+   "application/x-yaml",
+@@ -31,2 +29,6 @@
+ local CATEGORIES = {
++  { key = "markdown", glyph = "file-text", mimes = { "text/markdown", "text/x-markdown" } },
++  { key = "html", glyph = "world", mimes = { "text/html", "application/xhtml+xml" } },
++  { key = "epub", glyph = "book", mimes = { "application/epub+zip" } },
++  { key = "djvu", glyph = "book", mimes = { "image/vnd.djvu", "image/vnd.djvu+multipage" } },
+   { key = "browser",  glyph = "world",      mimes = { "x-scheme-handler/http", "x-scheme-handler/https" } },
+@@ -142,3 +144,3 @@
+   -- browser picker, do not treat that broad support as a primary app role.
+-  if cat.key ~= "browser" and app.categories.WebBrowser then
++  if cat.key ~= "browser" and cat.key ~= "html" and app.categories.WebBrowser then
+     return false
+@@ -176,3 +178,46 @@
+
++local function selectApp(key, id)
++  if id == state.defaults[key] then
++    state.pending[key] = nil
++  else
++    state.pending[key] = id
++  end
++end
++
+ local function render()
++  if state.picker then
++    local key = state.picker
++    local results = {}
++    for _, app in ipairs(state.others) do
++      local text = string.lower(app.name .. " " .. app.id)
++      if string.find(text, state.search, 1, true) then
++        table.insert(results, ui.button({
++          key = app.id, text = app.name, tooltip = app.id, width = "100%",
++          contentAlign = "start", variant = "ghost",
++          onClick = function()
++            local choices = state.candidates[key]
++            local known = false
++            for _, item in ipairs(choices) do
++              if item.id == app.id then known = true; break end
++            end
++            if not known then table.insert(choices, app) end
++            selectApp(key, app.id)
++            state.picker = nil
++            render()
++          end,
++        }))
++      end
++    end
++    panel.render(ui.column({ padding = 20, gap = 10, fill = 1, flexGrow = 1 }, {
++      ui.row({ gap = 12, align = "center" }, {
++        ui.button({ key = "picker-back", text = "返回", enabled = true, onClick = function() state.picker = nil; state.search = ""; render() end }),
++        ui.label({ text = tr("category." .. key) .. " · 其他应用", fontWeight = "bold" }),
++      }),
++      ui.input({ key = "app-search", focus = true, placeholder = "搜索应用名称或桌面文件 ID",
++        onChange = function(value) state.search = string.lower(value); render() end }),
++      ui.scroll({ key = "app-list", width = "100%", flexGrow = 1, fill = 1 }, results),
++    }))
++    return
++  end
++
+   if not state.ready then
+@@ -205,2 +250,5 @@
+
++    if state.others and #state.others > 0 then
++      table.insert(options, "选择其他应用…")
++    end
+     local titleChildren = {
+@@ -234,9 +282,11 @@
+         controlSize = "sm",
+-        enabled = #candidates > 0,
++        enabled = #options > 0,
+         onChange = function(value)
+-          local selectedAppId = candidates[tonumber(value) + 1].id
+-          if selectedAppId == state.defaults[cat.key] then
+-            state.pending[cat.key] = nil
++          local index = tonumber(value) + 1
++          if candidates[index] then
++            selectApp(cat.key, candidates[index].id)
++          elseif index == #candidates + 1 and state.others then
++            state.picker, state.search = cat.key, ""
+           else
+-            state.pending[cat.key] = selectedAppId
++            return
+           end
+@@ -461,3 +511,22 @@
+
++local function loadCandidates(onDone)
++  local types = {}
++  for _, cat in ipairs(CATEGORIES) do types[cat.key] = cat.mimes end
++  local argv = { "python3", "-I", noctalia.pluginDir() .. "/candidates.py", noctalia.json.encode(types) }
++  local started = noctalia.runAsync(argv, function(result)
++    if result.exitCode == 0 and not result.stdoutTruncated then
++      local data = noctalia.json.decode(result.stdout)
++      if data and data.groups and data.names and data.others then
++        state.allApps, state.others = data.names, data.others
++        onDone(data.groups)
++        return
++      end
++    end
++    scanCandidatesAsync(onDone)
++  end)
++  if not started then scanCandidatesAsync(onDone) end
++end
++
+ function refresh()
++  state.others, state.picker = nil, nil
+   state.ready = false
+@@ -465,3 +534,3 @@
+   render()
+-  scanCandidatesAsync(function(candidates)
++  loadCandidates(function(candidates)
+     state.candidates = candidates
+@@ -476,2 +545,3 @@
+ function onClose()
++  state.picker = nil
+   -- Discard any picks that were never applied, so a stale draft never
+--- translations/en.json
++++ translations/en.json
+@@ -2,2 +2,6 @@
+   "category": {
++    "markdown": "Markdown",
++    "html": "HTML",
++    "epub": "EPUB",
++    "djvu": "DjVu",
+     "archive": "Archive Manager",

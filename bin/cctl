@@ -14,7 +14,7 @@ fail() { printf 'cctl: %s\n' "$*" >&2; exit 1; }
 note() { printf 'cctl: %s\n' "$*" >&2; }
 usage() {
     cat <<'HELP'
-Usage: cctl ls
+Usage: cctl ls [--pretty | --tsv]
        cctl add NAME SOURCE [TARGET] [PACKAGE...]
        cctl remove NAME
        cctl apply NAME... | --all
@@ -28,6 +28,7 @@ Usage: cctl ls
        cctl uninstall [--user|--system] [--force]
        cctl cmp zsh
 
+ls aligns paths on a terminal and emits one tab-separated row per group otherwise.
 TARGET defaults to SOURCE and may start with ~/; SOURCE may be a file or directory.
 Repeat add with the same NAME to register another target in the group.
 Edit repository files to change a configuration, then run apply again.
@@ -124,6 +125,57 @@ list_entries() {
         { targets[$1]=targets[$1] "\t" $3 }
         END { for (i=1; i<=n; i++) print names[i] targets[names[i]] }
     ' "$REGISTRY"
+}
+# Keep list_entries machine-readable for completion and apply --all.
+cmd_ls() {
+    [ "$#" -le 1 ] || fail 'usage: cctl ls [--pretty | --tsv]'
+    case ${1-} in
+        --tsv) list_entries; return ;;
+        --pretty) ;;
+        '') if [[ ! -t 1 ]]; then list_entries; return; fi ;;
+        *) fail 'usage: cctl ls [--pretty | --tsv]' ;;
+    esac
+
+    local cols=${COLUMNS:-}
+    if [[ ! $cols =~ ^[1-9][0-9]*$ ]]; then
+        cols=$(tput cols 2>/dev/null || true)
+        [[ $cols =~ ^[1-9][0-9]*$ ]] || cols=80
+    fi
+    list_entries | awk -F '\t' -v cols="$cols" '
+        # Prefer wrapping after a slash, keeping continuation lines aligned.
+        function emit(prefix, text,    indent, room, part, cut) {
+            indent = length(prefix)
+            room = cols - indent
+            while (length(text) > room) {
+                part = substr(text, 1, room)
+                cut = match(part, /[^/]*$/) - 1
+                if (cut <= 2) cut = room
+                print prefix substr(text, 1, cut)
+                prefix = sprintf("%*s", indent, "")
+                text = substr(text, cut + 1)
+            }
+            print prefix text
+        }
+        {
+            rows[NR] = $0
+            if (length($1) > width) width = length($1)
+        }
+        END {
+            # Stack the name above its paths if fewer than 30 columns remain.
+            stacked = cols < width + 35
+            for (r = 1; r <= NR; r++) {
+                $0 = rows[r]
+                if (stacked) emit("", $1)
+                for (i = 2; i <= NF; i++) {
+                    name = i == 2 ? $1 : ""
+                    branch = NF == 2 ? "   " : (i == NF ? "└─ " : "├─ ")
+                    prefix = stacked ? "" : sprintf("%-*s  ", width, name)
+                    if (cols < 5) branch = ""
+                    emit(prefix branch, $i)
+                }
+            }
+        }
+    '
 }
 apply_entry() {
     local rows row name source target packages pre_hook post_hook secret extra
@@ -437,6 +489,7 @@ _cctl() {
     return
   fi
   case $words[2] in
+    ls) _arguments '(--pretty --tsv)--pretty[align paths by configuration]' '(--pretty --tsv)--tsv[print tab-separated groups]' ;;
     apply|update) _alternative 'configs:configuration:_cctl_names' 'all:all configurations:(--all)' ;;
     remove) _cctl_names ;;
     add) _arguments '1:name:_cctl_names' '2:source:_files' '3:optional target or package:_files' '*:package:' ;;
@@ -458,7 +511,7 @@ case $command in
 esac
 case $command in
     help|-h|--help) usage ;;
-    ls) [ "$#" -eq 0 ] || fail 'ls takes no arguments'; list_entries ;;
+    ls) cmd_ls "$@" ;;
     add) cmd_add "$@" ;;
     hook) cmd_hook "$@" ;;
     remove) cmd_remove "$@" ;;

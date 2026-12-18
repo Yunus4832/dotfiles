@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Bookokrat
+GenericName=Book Reader
+GenericName[zh_CN]=电子书阅读器
+Icon=accessories-dictionary
+TryExec=bookokrat
+Exec=foot --app-id=bookokrat bookokrat %f
+Terminal=false
+Categories=Office;Viewer;
+MimeType=application/epub+zip;application/pdf;image/vnd.djvu;image/vnd.djvu+multipage;

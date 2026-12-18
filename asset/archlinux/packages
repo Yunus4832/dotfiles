@@ -19,6 +19,9 @@ dvtm
 foot
 rofi
 yazi
+bookokrat-bin
+desktop-file-utils
+xdg-utils
 imv
 file-roller
 7zip
@@ -33,10 +36,12 @@ ctags
 astyle
 less
 git
+patch
 curl
 age
 xh
 python
+python-gobject
 nodejs
 sbcl
 rlwrap
