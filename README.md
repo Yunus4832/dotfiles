@@ -75,7 +75,7 @@ fcitx5|.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.con
 
 每台电脑单独配置 SSH 密钥。可用 `YAZI_SFTP_KEY` 指定密钥，连接用户名为 `phone` 的服务时可用本机的 `~/.ssh/pocketsftp`。首次连接请核对服务端指纹。插件的连接前检查不能代替 SSH 会话内的主机密钥验证。
 
-服务器别名保存在本机 `~/.config/yazi/vfs.toml`，最近连接保存在 `$XDG_STATE_HOME/yazi/sftp-recent`（默认 `~/.local/state/yazi/sftp-recent`）。私钥、配对状态和历史记录不随 dotfiles 分发。
+服务器别名保存在本机 `~/.config/yazi/vfs.toml`。插件把最近 9 个成功连接的地址登记到该文件的独立区段，保留手写条目。Yazi 启动时读取这些服务，新地址首次连接时仍需临时会话。用 `d` 移除历史时，对应的自动条目也会移除。历史保存在 `$XDG_STATE_HOME/yazi/sftp-recent`（默认 `~/.local/state/yazi/sftp-recent`），私钥、配对状态和历史均不随 dotfiles 分发。
 
 ### Niri 会话语言
 
