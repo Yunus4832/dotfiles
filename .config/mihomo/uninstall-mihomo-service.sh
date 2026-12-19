@@ -1,8 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-sudo systemctl stop mihomo.service
-sudo systemctl disable mihomo.service
-sudo rm -f /usr/lib/systemd/system/mihomo.service
-sudo systemctl daemon-reload
-sudo systemctl reset-failed
-
+exec bash "$(dirname -- "${BASH_SOURCE[0]}")/install-mihomo-service.sh" uninstall

@@ -314,7 +314,13 @@ paru -S typora-free
 
 ### 安装 Mihomo 网络代理服务
 
-`~/.config/mihomo` 目录下有一个 `install-mihomo-service.sh` 脚本，执行即可安装并启动代理服务。修改 `config.yaml` 填入订阅链接，安装服务后启动代理。
+先在本机准备订阅补丁 `~/.config/mihomo/config.yaml.patch`，不要把私人订阅写入仓库。执行 `cctl apply mihomo` 部署配置并检查服务。仍有订阅占位符时，脚本跳过服务管理。
+
+- Arch 的动态用户服务通过 `/usr/lib/mihomo/start` 加载凭据。脚本在 `/etc/systemd/system/mihomo.service.d/40-cctl.conf` 中指定实际部署的 `config.yaml` 和只读 Web UI，保留发行版服务、动态用户及其私有状态目录。每台设备的系统服务只使用一个用户的配置。
+- 服务已经用 `-d` 直接读取该目录时，脚本只检查配置，保留现有启动方式。其他服务布局或没有 systemd 时仅部署文件。遇到内容不同的同名覆盖项时停止，由用户核对。
+- 动态用户服务通过 `mihomo -t` 校验后才会安装覆盖项。首次接管已运行的服务、覆盖项新装或配置摘要变化时会重启，远程连接可能短暂中断。摘要保存在 `${XDG_STATE_HOME:-~/.local/state}/cctl/mihomo.sha256`。配置未变且服务正常运行时不重复提权或重启。
+- 已启用但停止的动态用户服务会启动。首次启用或手动停用后需要重新启用时，运行 `~/.config/mihomo/install-mihomo-service.sh`。系统操作优先使用 `pkexec`，缺少时使用 `sudo`。
+- `~/.config/mihomo/uninstall-mihomo-service.sh` 只在覆盖项匹配时停止并禁用服务、移除该覆盖项。保留用户配置和发行版服务文件。
 
 ### XWayland 应用在高分屏下模糊
 

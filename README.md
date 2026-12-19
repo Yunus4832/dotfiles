@@ -154,7 +154,7 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 
 目录配置部署会覆盖仓库管理的文件，保留目标目录中的其他文件，包括 `*.patch`；复制后应用补丁。单个文件配置会替换目标文件，失败时恢复原文件。可选的 `sctl` ID 会调用 `sctl get` 解密补丁并应用。目录补丁可使用相对于配置目录的路径（如 `config`），也可带目录名前缀（如 `niri/config.kdl`）；文件补丁使用文件名。
 
-`mihomo` 的后置 hook 只在目标目录缺少 `ui/index.html` 时从 `ui.tar.gz` 解压；已有 UI 会保留，避免覆盖其运行时文件。
+`cctl apply mihomo` 保留已有 Web UI，缺少 `ui/index.html` 时从 `ui.tar.gz` 解压。后置脚本识别 Arch 的动态用户服务，为它配置 systemd 覆盖项。首次接管运行中的服务或配置变化时可能短暂断网。详见 [Mihomo 服务管理](archlinux-install.md#安装-mihomo-网络代理服务)。
 
 `pull` 要求工作区干净，只执行快进更新。本地和远端历史分叉时会停止，请用 Git 检查并处理。`compact` 要求本地与远端提交一致，并用 `--force-with-lease` 推送改写后的历史。
 

@@ -7,3 +7,5 @@ if [ ! -f "$dest/ui/index.html" ]; then
     tar -xzf "$dest/ui.tar.gz" -C "$dest/ui"
     [ -f "$dest/ui/index.html" ]
 fi
+
+bash "$dest/install-mihomo-service.sh" apply
