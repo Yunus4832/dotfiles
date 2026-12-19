@@ -47,9 +47,9 @@ find_entries() {
     local wanted=$1
     awk -F '|' -v wanted="$wanted" '"x" $1 == "x" wanted { print; found=1 } END { if (!found) exit 1 }' "$REGISTRY"
 }
-package_missing() {
+package_satisfied() {
     local package=$1
-    pacman -Q -- "$package" >/dev/null 2>&1
+    pacman -T -- "$package" >/dev/null 2>&1
 }
 check_dependencies() {
     local names=$1 package missing=()
@@ -58,7 +58,7 @@ check_dependencies() {
     IFS=, read -r -a packages <<< "$names"
     for package in "${packages[@]}"; do
         [ -n "$package" ] || continue
-        package_missing "$package" || missing+=("$package")
+        package_satisfied "$package" || missing+=("$package")
     done
     if [ "${#missing[@]}" -gt 0 ]; then
         note "missing packages: ${missing[*]}"
