@@ -126,7 +126,8 @@ Umbriel 中用 `Mod+T` 在滚动和堆叠布局间切换，堆叠模式下用 `M
 `F1` 调用 Noctalia，选区后进入标注界面。Umbriel 的 Print 系列快捷键调用 Noctalia。Niri 原生截图保留三个快捷键，`Print` 打开截图界面，`Ctrl+Print` 截取当前屏幕，`Alt+Print` 截取当前窗口。
 
 - `config.toml` 管理深色主题、居中面板、通知和壁纸，色板在 `palettes/RoundedGray.json`。
-- `bar.toml` 管理顶部状态栏。`bottom.toml` 用第二条 Bar 实现底部全宽、左对齐的自动隐藏任务栏，固定 Foot 和 Firefox，并关闭原生 Dock。
+- `bar.toml` 管理顶部状态栏。`bottom.toml` 用第二条 Bar 实现底部全宽、左对齐的自动隐藏任务栏，显示所有屏幕的运行中应用。按工作区排列，同一工作区内的同一应用合并为一个图标，点击可轮换窗口。隐藏空工作区、编号和分组边框，关闭原生 Dock。
+- 默认每个屏幕都有底栏。若只想在内屏使用底栏，在本机 `~/.config/noctalia/zz-bottom-monitors.toml` 中添加 `[bar.bottom.monitor."DP-1"]`，下一行写 `enabled = false`。把 `DP-1` 换成要隐藏底栏的外接屏接口名。该屏单独使用时也会隐藏底栏，删除这条覆盖即可恢复。
 - `idle.toml` 设置空闲 30 分钟锁屏、35 分钟熄屏，不自动挂起。`lockscreen.toml` 关闭锁屏过渡动画，休眠前锁屏沿用 `lock_before_suspend = false`。
 - `asset/noctalia/` 下的模板可按需复制到 `~/.config/noctalia/`。其中 `lockscreen-widgets.toml` 使用 1560×1040 逻辑尺寸的 `eDP-1`，隐藏 `DP-1` 登录框。其他设备可用 `noctalia msg lockscreen-widgets-edit` 调整。旧显卡可选 `zz-low-motion.toml` 减少动画和频谱绘制。
 - GUI 写入的 `~/.local/state/noctalia/settings.toml` 优先级更高。各机的布局、位置、壁纸选择、指纹设置、密钥和历史记录均留在本地。部署后可运行 `noctalia config validate` 和 `noctalia msg config-reload`。
