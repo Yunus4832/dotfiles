@@ -41,6 +41,18 @@ restore_flatpak org.blender.Blender
 
 `rider` 优先识别 `~/Desktop/rider*`、`~/Applications/Rider*` 下带 Rider 产品标识的独立安装，否则使用 paru 安装 `rider`。`typora` 优先登记已有 `typora`，否则使用 `typora-free`。独立目录只作记录，不参与包名过滤。
 
+## 常用选装项
+
+```bash
+cctl restore graphics-dev   # 一起还原 GLFW、GLM 和 OpenAL
+cctl restore github-cli     # gh
+cctl restore kubectl
+cctl restore ttyper
+cctl restore vlc
+```
+
+这些还原项使用 pacman。组合项会逐个检查软件包，全部满足后才写入一份本机记录。中途失败后可直接重试，已安装的包会跳过。
+
 ## Arch Linux 部分还原
 
 基础清单包含 .NET SDK、OpenJDK 21、Clang 和 CMake。Rider、Android SDK、NDK、模拟器及 .NET Android 工作负载按需单独安装。还原只补齐缺失的依赖，不锁定版本，也不会卸载清单外的软件。
