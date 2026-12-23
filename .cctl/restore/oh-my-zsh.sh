@@ -13,3 +13,5 @@ else
     printf 'cctl: installing Oh My Zsh from the bundled installer\n' >&2
     CHSH=no RUNZSH=no KEEP_ZSHRC=yes sh "$asset_dir/oh-my-zsh-install.sh" --unattended --keep-zshrc
 fi
+
+if [[ -n ${CCTL_RECORD:-} ]]; then restore_record directory local "$HOME/.oh-my-zsh"; fi

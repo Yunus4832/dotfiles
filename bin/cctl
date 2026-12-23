@@ -9,6 +9,7 @@ else
 fi
 ROOT=$(cd -- "$(dirname -- "$SCRIPT_REAL")/.." && pwd)
 REGISTRY="$ROOT/.cctl/entries"
+RESTORED=${XDG_STATE_HOME:-"$HOME/.local/state"}/cctl/restored
 
 fail() { printf 'cctl: %s\n' "$*" >&2; exit 1; }
 note() { printf 'cctl: %s\n' "$*" >&2; }
@@ -19,7 +20,7 @@ Usage: cctl ls [--pretty | --tsv]
        cctl remove NAME
        cctl apply NAME... | --all
        cctl update NAME... | --all
-       cctl restore archlinux|oh-my-zsh
+       cctl restore NAME... | --list | --forget NAME
        cctl hook NAME pre|post SCRIPT|--remove
        cctl push [MESSAGE]
        cctl pull
@@ -88,7 +89,12 @@ _cctl() {
     remove) _cctl_names ;;
     add) _arguments '1:name:_cctl_names' '2:source:_files' '3:optional target or package:_files' '*:package:' ;;
     hook) _arguments '1:configuration:_cctl_names' '2:phase:(pre post)' '3:script:_files' ;;
-    restore) _values 'restore script' archlinux oh-my-zsh ;;
+    restore)
+      local -a items
+      items=(${(f)"$(cctl restore --list | cut -f1)"})
+      _describe "restore item" items
+      if (( CURRENT == 3 )); then _values "restore option" --list --forget; fi
+      ;;
     push) _message 'commit message' ;;
     install) _arguments '--user[install to ~/.local/bin]' '--system[install to /usr/local/bin]' '--copy[install a launcher copy]' ;;
     uninstall) _arguments '--user[remove user launcher]' '--system[remove system launcher]' '--force[remove unrecognized launcher]' ;;
