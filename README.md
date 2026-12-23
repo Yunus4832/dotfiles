@@ -25,6 +25,11 @@ cd ~/dotfiles
 ./bin/cctl update foot                            # apply 的别名；仓库 → 配置目录
 ./bin/cctl apply vim                              # 部署到 ~/.config/vim
 ./bin/cctl apply --all                            # 部署全部注册的配置项
+./bin/cctl restore --list                         # 自动发现还原项，标记本机成功记录
+./bin/cctl restore blender freecad                # 按需还原多个独立应用
+./bin/cctl restore --forget blender               # 仅移除本机记录
+./bin/cctl audit                                  # 只读检查清单外软件和孤儿包
+./bin/cctl audit --pacman -q | fzf -m             # 交互筛选包名，不执行卸载
 ./bin/cctl restore archlinux                      # Arch 系用 pacman/paru 安装基础软件包
 ./bin/cctl restore oh-my-zsh                      # 使用仓库附带脚本安装 Oh My Zsh
 ./bin/cctl add NAME SOURCE [TARGET] [PACKAGE...]
@@ -148,10 +153,12 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 
 `cctl apply vim` 将配置和 vim-plug 部署到 `~/.config/vim`。如果设置了其他 `XDG_CONFIG_HOME`，Vim 会在该目录下查找 `vim/vimrc`，可在 `.cctl/entries` 中把部署目标填写为对应的路径。从旧布局迁移时，备份并移开旧的 `~/.vimrc` 或 `~/.vim/vimrc`，它们的加载优先级更高。Vim 读取 XDG 的 `vimrc` 后会用该目录查找用户运行文件，旧 `~/.vim/` 中自己添加的语法、文件类型检测或其他运行文件也应迁过去。若有 `~/.vimrc.patch`，把补丁迁到新配置目录并将补丁内的目标文件改为 `vimrc`。进 Vim 后用 `:PlugInstall` 安装插件，用 `:PlugUpdate` 更新。vim-plug 在此布局下默认把插件放在配置目录里的 `plugged/`，重新部署配置会保留该目录。
 
-还原和配置部署分开执行。每个 `restore` 命令只运行 [对应脚本](.cctl/restore/)，由脚本判断适用的发行版。新增脚本请参阅 [Restore 脚本协议](docs/restore.md)。
+还原和配置部署分开执行。`restore` 按参数顺序运行 [对应脚本](.cctl/restore/)，由脚本判断适用的发行版。新增脚本请参阅 [Restore 脚本协议](docs/restore.md)。
 
 - `cctl restore archlinux` 使用 pacman 和 paru 补齐 [Arch Linux 基础软件包](asset/archlinux/packages)。可用 `CCTL_RESTORE_SKIP="dtach fcitx5-cn-meta" cctl restore archlinux` 临时跳过指定包。详见[部分还原与缺包记录](docs/restore.md#arch-linux-部分还原)。
 - `cctl restore oh-my-zsh` 适用于各发行版。缺少 Oh My Zsh 时运行 [安装脚本](asset/oh-my-zsh/oh-my-zsh-install.sh)，保留现有 `.zshrc` 和默认 shell。之后可用 `cctl apply zsh` 部署仓库的 `.zshrc`。
+
+选装软件按设备单独执行还原。成功记录和审计忽略项只保存在本机，详情见[还原项协议](docs/restore.md)和[软件审计](docs/audit.md)。未管理的软件仍可能在使用，请先核对用途。
 
 目录配置部署会覆盖仓库管理的文件，保留目标目录中的其他文件，包括 `*.patch`；复制后应用补丁。单个文件配置会替换目标文件，失败时恢复原文件。可选的 `sctl` ID 会调用 `sctl get` 解密补丁并应用。目录补丁可使用相对于配置目录的路径（如 `config`），也可带目录名前缀（如 `niri/config.kdl`）；文件补丁使用文件名。
 

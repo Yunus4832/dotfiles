@@ -1,10 +1,45 @@
 # cctl Restore 脚本协议
 
-`cctl restore NAME` 查找 `.cctl/restore/NAME.sh` 和 `asset/NAME/`，只运行对应的脚本。它不读取配置项注册表，不复制配置文件，也不执行 apply hook。`cctl apply --all` 不运行 restore 脚本。
+`cctl restore NAME...` 自动发现 `.cctl/restore/NAME.sh`，按顺序运行指定脚本。脚本可以没有对应的资产目录。它不读取配置项注册表，不复制配置文件，也不执行 apply hook。`cctl apply --all` 不运行 restore 脚本。
 
 脚本由 Bash 启动，`$1` 是仓库根目录的绝对路径，`$2` 是 `asset/NAME/` 的绝对路径。脚本继承调用者的环境、标准输出和标准错误；返回非零状态表示还原失败。名称只能包含字母、数字、点、下划线和连字符，且必须以字母或数字开头。
 
 新增操作时，创建 `.cctl/restore/NAME.sh`，并把它用到的清单、安装脚本等文件放进 `asset/NAME/`。脚本自行判断适用的发行版和所需命令；`cctl restore` 入口不判断发行版。建议脚本使用 `set -euo pipefail`，并在重复执行时安全地跳过已经完成的步骤。`archlinux.sh` 读取 `asset/archlinux/packages`；将来可增加 `debian.sh` 和 `asset/debian/`。`oh-my-zsh.sh` 调用 `asset/oh-my-zsh/oh-my-zsh-install.sh`。
+
+## 独立还原项
+
+```bash
+cctl restore --list
+cctl restore blender freecad
+cctl restore --forget blender
+```
+
+列表第一列为名称，第二列的 `recorded` 只说明本机曾经还原成功。手动卸载后记录不会自动消失。`--forget` 只删除指定记录，不删除应用、配置或公共基线。不会根据历史记录自动重装选装软件。
+
+命令先检查全部名称，再为每项启动独立 Bash。普通失败保留原记录，继续后面的项目，最后返回非零并列出失败项。安装成功后若后续步骤失败，不会回滚系统安装。成功时用临时文件原子替换 `${XDG_STATE_HOME:-~/.local/state}/cctl/restored/NAME`。无单独登记对象的脚本使用空文件标记成功。Arch 基线始终从仓库读取。
+
+新增软件通常只需一个文件。例如 `.cctl/restore/blender.sh` 的全部内容为
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+restore_flatpak org.blender.Blender
+```
+
+`cctl` 将 [.cctl/lib/restore.sh](../.cctl/lib/restore.sh) 中的函数加载到子进程。直接用 `bash` 启动选装脚本不会加载这些函数。每次调用处理一个对象，多个对象可以连续调用。
+
+| 函数 | 行为 |
+|---|---|
+| `restore_pacman NAME` | 用 `pacman -T` 检查提供者，缺失时执行 `sudo pacman -S --needed` |
+| `restore_aur NAME` | 同样检查，缺失时由当前用户运行 paru |
+| `restore_flatpak ID` | 优先识别系统安装，其次用户安装。都没有时从系统级 Flathub 安装，需先配置对应远端 |
+| `restore_record directory local "$path"` | 特殊安装脚本检查成功后登记已存在的绝对目录 |
+| `restore_record pacman aur NAME` | 特殊脚本自行验证后登记包，第二列也可写 `pacman` |
+
+记录采用 `类型|来源|标识`，每行一项。脚本应负责验证实际结果。还原只登记选定的来源。Firefox 和 OpenSCAD 分别用 `firefox`、`openscad` 选择系统包，或加 `-flatpak` 选择 Flatpak。不同来源可以并存。
+
+`rider` 优先识别 `~/Desktop/rider*`、`~/Applications/Rider*` 下带 Rider 产品标识的独立安装，否则使用 paru 安装 `rider`。`typora` 优先登记已有 `typora`，否则使用 `typora-free`。独立目录只作记录，不参与包名过滤。
 
 ## Arch Linux 部分还原
 
