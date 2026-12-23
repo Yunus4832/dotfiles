@@ -3,11 +3,13 @@ iwd
 dhcpcd
 net-tools
 openbsd-netcat
+socat
 autossh
 openssh
 lftp
 rsync
 vim
+ex-vi-compat
 emacs
 helix
 nano
@@ -25,6 +27,7 @@ xdg-utils
 imv
 file-roller
 7zip
+zip
 unzip
 zenity
 ripgrep
@@ -41,11 +44,14 @@ tree
 git
 patch
 curl
+wget
 age
 xh
 python
+uv
 python-gobject
 nodejs
+npm
 dotnet-sdk
 jdk21-openjdk
 clang
@@ -54,6 +60,7 @@ sbcl
 rlwrap
 binsider
 polkit
+usbutils
 polkit-gnome
 fastfetch
 bc
@@ -65,6 +72,8 @@ podman
 fuse-overlayfs
 qemu
 qemu-ui-curses
+qemu-ui-sdl
+qemu-ui-opengl
 flatpak
 niri
 umbriel
@@ -90,5 +99,5 @@ wowtype-core
 fcitx5-cn-meta
 fcitx5-qt
 fcitx5-gtk
-mihomo
+mihomo-bin
 paru

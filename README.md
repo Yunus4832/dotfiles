@@ -29,6 +29,7 @@ cd ~/dotfiles
 ./bin/cctl restore blender freecad                # 按需还原多个独立应用
 ./bin/cctl restore --forget blender               # 仅移除本机记录
 ./bin/cctl audit                                  # 只读检查清单外软件和孤儿包
+./bin/cctl audit --pacman --foreign                # 查看清单外的外部包（含 AUR）
 ./bin/cctl audit --pacman -q | fzf -m             # 交互筛选包名，不执行卸载
 ./bin/cctl restore archlinux                      # Arch 系用 pacman/paru 安装基础软件包
 ./bin/cctl restore oh-my-zsh                      # 使用仓库附带脚本安装 Oh My Zsh
@@ -162,7 +163,7 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 
 目录配置部署会覆盖仓库管理的文件，保留目标目录中的其他文件，包括 `*.patch`；复制后应用补丁。单个文件配置会替换目标文件，失败时恢复原文件。可选的 `sctl` ID 会调用 `sctl get` 解密补丁并应用。目录补丁可使用相对于配置目录的路径（如 `config`），也可带目录名前缀（如 `niri/config.kdl`）；文件补丁使用文件名。
 
-`cctl apply mihomo` 保留已有 Web UI，缺少 `ui/index.html` 时从 `ui.tar.gz` 解压。后置脚本识别 Arch 的动态用户服务，为它配置 systemd 覆盖项。首次接管运行中的服务或配置变化时可能短暂断网。详见 [Mihomo 服务管理](archlinux-install.md#安装-mihomo-网络代理服务)。
+`cctl apply mihomo` 保留已有 Web UI，缺少 `ui/index.html` 时从 `ui.tar.gz` 解压。后置脚本识别 `mihomo-bin` 和 archlinuxcn 的 `mihomo` 服务，按需配置 systemd 覆盖项。首次接管运行中的服务或配置变化时可能短暂断网。详见 [Mihomo 服务管理](archlinux-install.md#安装-mihomo-网络代理服务)。
 
 `pull` 要求工作区干净，只执行快进更新。本地和远端历史分叉时会停止，请用 Git 检查并处理。`compact` 要求本地与远端提交一致，并用 `--force-with-lease` 推送改写后的历史。
 

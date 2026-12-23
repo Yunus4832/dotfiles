@@ -19,6 +19,7 @@ case $1 in
     show)
         case $4 in
             LoadState) echo loaded ;;
+            FragmentPath) echo "$HOME/vendor.service" ;;
             DynamicUser) echo yes ;;
             StateDirectory) echo mihomo ;;
             ExecStartPre) echo 'path=/usr/lib/mihomo/start ;' ;;
@@ -60,6 +61,15 @@ apply
 [[ $(tail -1 "$tmp/log") == daemon-reload ]]
 "$dir/install-mihomo-service.sh"
 [[ $(tail -1 "$tmp/log") == start ]]
+touch "$dir/Country.mmdb"
+echo 'ExecStart=/usr/bin/mihomo -d /etc/mihomo' > "$HOME/vendor.service"
+START_DIR=/etc/mihomo apply
+grep -Fxq 'DynamicUser=yes' "$file"
+grep -Fxq 'ExecStart=/usr/bin/mihomo -d /var/lib/mihomo' "$file"
+grep -Fxq "BindReadOnlyPaths=$dir/Country.mmdb:/var/lib/mihomo/Country.mmdb" "$file"
+before=$(wc -l < "$tmp/log")
+START_DIR=/var/lib/mihomo apply
+[[ $(wc -l < "$tmp/log") == "$before" ]]
 echo custom > "$file"
 reject apply
 reject "$dir/uninstall-mihomo-service.sh"

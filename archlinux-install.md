@@ -42,6 +42,7 @@ sudo pacman -Syuu
 | `dhcpcd` | 自动获取 IP 地址 |
 | `net-tools` | 网络工具集 |
 | `openbsd-netcat` | `nc` 网络工具 |
+| `socat` | 双向转发 TCP、UDP、Unix 套接字和串口数据 |
 | `autossh` | 自动 SSH 端口转发、内网穿透 |
 | `lftp` | FTP 客户端（Dolphin 内置 FTP 但无 Dolphin 时仍需通用客户端） |
 
@@ -50,6 +51,7 @@ sudo pacman -Syuu
 | 软件包 | 说明 |
 |--------|------|
 | `vim` | 通用终端编辑器（可从源码编译） |
+| `ex-vi-compat` | 由 Vim 提供兼容模式的 vi 和 ex 命令，与独立的 vi 包冲突 |
 | `gvim` | Vim 的 GUI 版本（可选） |
 | `emacs` | 强大编辑器，依赖其 Org-Mode（可选） |
 | `helix` | Rust 编写的轻量终端编辑器 |
@@ -76,6 +78,7 @@ sudo pacman -Syuu
 | `nnn` | 极简文件管理器 |
 | `file-roller` | 图形化压缩包管理器 |
 | `7zip` | 7z 压缩与解压 |
+| `zip` | 创建 ZIP 压缩包 |
 | `zenity` | GTK 对话框 |
 
 ### 搜索与文本处理
@@ -97,9 +100,12 @@ sudo pacman -Syuu
 | 软件包 | 说明 |
 |--------|------|
 | `git` | 版本管理 |
+| `wget` | 命令行下载工具 |
 | `curl` / `xh` | HTTP 客户端（`xh` 兼容 httpie 语法，Rust 实现） |
 | `python` | 通用脚本语言 |
+| `uv` | 管理 Python 版本、项目和虚拟环境 |
 | `nodejs` | Node 环境，用于运行语言服务器 |
+| `npm` | Node.js 包管理器 |
 | `sbcl` | Steel Bank Common Lisp 解释器 |
 | `rlwrap` | REPL 包装器 |
 | `binsider` | 二进制分析工具 |
@@ -109,6 +115,7 @@ sudo pacman -Syuu
 | 软件包 | 说明 |
 |--------|------|
 | `polkit` | 现代化特权授权工具 |
+| `usbutils` | 通过 lsusb 查看 USB 设备 |
 | `fastfetch` | 展示系统信息 |
 | `bc` | 基础计算器 |
 | `bottom` | 任务管理器（top 的替代，更友好直观） |
@@ -136,6 +143,8 @@ sudo pacman -Syuu
 | `docker` | 容器引擎（备选） |
 | `qemu` | 虚拟机 |
 | `qemu-ui-curses` | QEMU 终端模式 UI |
+| `qemu-ui-sdl` | QEMU 图形窗口，支持原生 Wayland |
+| `qemu-ui-opengl` | QEMU OpenGL 显示支持 |
 
 ### 窗口管理器 (Wayland)
 
@@ -203,7 +212,7 @@ sudo systemctl enable --now bluetooth.service
 
 | 软件包 | 说明 |
 |--------|------|
-| `mihomo` | 代理工具内核 |
+| `mihomo-bin` | AUR 中的 Mihomo 上游二进制包，提供 `mihomo` |
 
 ### AUR 包管理器
 
@@ -314,9 +323,12 @@ paru -S typora-free
 
 ### 安装 Mihomo 网络代理服务
 
+基线指定 `mihomo-bin`，无需为此添加 archlinuxcn。已启用 archlinuxcn 的机器可以保留该仓库，安装时核对包名，避免选成冲突的 `mihomo`。迁移前先确认能通过独立连接管理机器并准备原包，切换后及时执行 `cctl apply mihomo`，检查服务和 TUN。包版本由各机更新，基线不锁定版本。
+
 先在本机准备订阅补丁 `~/.config/mihomo/config.yaml.patch`，不要把私人订阅写入仓库。执行 `cctl apply mihomo` 部署配置并检查服务。仍有订阅占位符时，脚本跳过服务管理。
 
-- Arch 的动态用户服务通过 `/usr/lib/mihomo/start` 加载凭据。脚本在 `/etc/systemd/system/mihomo.service.d/40-cctl.conf` 中指定实际部署的 `config.yaml` 和只读 Web UI，保留发行版服务、动态用户及其私有状态目录。每台设备的系统服务只使用一个用户的配置。
+- `mihomo-bin` 自带的服务默认读取 `/etc/mihomo`。脚本通过 `/etc/systemd/system/mihomo.service.d/40-cctl.conf` 启用动态用户，加载部署目录中的配置凭据，将 Web UI 和 Country.mmdb 只读挂载到私有状态目录。每台机器只使用一个用户的配置，开机时需能访问其家目录。
+- 兼容 archlinuxcn 的 `mihomo` 服务。该版本通过 `/usr/lib/mihomo/start` 加载凭据和 `clash-geoip` 的数据库。切换至 `mihomo-bin` 后，脚本识别旧的受管覆盖项并替换，保留其他自定义项。
 - 服务已经用 `-d` 直接读取该目录时，脚本只检查配置，保留现有启动方式。其他服务布局或没有 systemd 时仅部署文件。遇到内容不同的同名覆盖项时停止，由用户核对。
 - 动态用户服务通过 `mihomo -t` 校验后才会安装覆盖项。首次接管已运行的服务、覆盖项新装或配置摘要变化时会重启，远程连接可能短暂中断。摘要保存在 `${XDG_STATE_HOME:-~/.local/state}/cctl/mihomo.sha256`。配置未变且服务正常运行时不重复提权或重启。
 - 已启用但停止的动态用户服务会启动。首次启用或手动停用后需要重新启用时，运行 `~/.config/mihomo/install-mihomo-service.sh`。系统操作优先使用 `pkexec`，缺少时使用 `sudo`。
