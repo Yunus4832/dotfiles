@@ -21,7 +21,8 @@ Usage: cctl ls [--pretty | --tsv]
        cctl apply NAME... | --all
        cctl update NAME... | --all
        cctl restore NAME... | --list | --forget NAME
-       cctl audit [--pacman|--orphans|--flatpak [--system|--user]] [-q|--all]
+       cctl audit [--pacman|--orphans] [--native|--foreign] [-q|--all]
+       cctl audit --flatpak [--system|--user] [-q|--all]
        cctl hook NAME pre|post SCRIPT|--remove
        cctl push [MESSAGE]
        cctl pull
@@ -98,7 +99,7 @@ _cctl() {
       _describe "restore item" items
       if (( CURRENT == 3 )); then _values "restore option" --list --forget; fi
       ;;
-    audit) _values "audit option" --pacman --orphans --flatpak --system --user --all --quiet -q ;;
+    audit) _values "audit option" --pacman --orphans --native --foreign --flatpak --system --user --all --quiet -q ;;
     push) _message 'commit message' ;;
     install) _arguments '--user[install to ~/.local/bin]' '--system[install to /usr/local/bin]' '--copy[install a launcher copy]' ;;
     uninstall) _arguments '--user[remove user launcher]' '--system[remove system launcher]' '--force[remove unrecognized launcher]' ;;

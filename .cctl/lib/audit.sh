@@ -3,7 +3,7 @@
 # Only names are emitted in quiet mode. Never pass headings or protected
 # entries to a consumer such as pacman, even when --all was requested.
 audit_emit() {
-    local category=$1 name=$2 scope=$3
+    local category=$1 name=$2 scope=$3 origin=${4:-$3}
     if [[ -n ${ignored[$scope:$name]+x} ]]; then
         (( show_all )) || return 0
         category=ignored
@@ -11,7 +11,7 @@ audit_emit() {
     if (( quiet )); then
         [[ $category == "$filter" ]] && printf '%s\n' "$name"
     else
-        printf '%-12s %-8s %s\n' "$category" "$scope" "$name"
+        printf '%-12s %-8s %s\n' "$category" "$origin" "$name"
     fi
     return 0
 }
@@ -84,7 +84,17 @@ audit_protected() {
 }
 
 audit_pacman() {
-    local rows category name provides alias
+    local rows category name provides alias origin native_names
+    local -A native=()
+    # -Qn uses the configured sync databases. Unlike -Qm it also succeeds
+    # on a normal Arch installation without any foreign packages.
+    native_names=$(pacman -Qnq) || fail 'cannot query native packages'
+    [[ -n $native_names ]] || fail 'empty native package list'
+    while IFS= read -r name; do
+        [[ $name =~ ^[[:alnum:]@_][[:alnum:]@._+-]*$ ]] || fail 'invalid native package name'
+        native[$name]=1
+    done <<< "$native_names"
+
     # A single local database snapshot includes both Provides and the
     # reverse dependency fields used by -Qdt. Reject incomplete records.
     rows=$(LC_ALL=C pacman -Qi | awk '
@@ -121,8 +131,11 @@ audit_pacman() {
             alias=${alias%%=*}
             [[ -z ${managed[pacman:$alias]+x} ]] || continue 2
         done
+        origin=foreign
+        if [[ -n ${native[$name]+x} ]]; then origin=native; fi
+        [[ -z $origin_filter || $origin_filter == "$origin" ]] || continue
         if audit_protected "$name"; then category=protected; fi
-        audit_emit "$category" "$name" pacman
+        audit_emit "$category" "$name" pacman "$origin"
     done <<< "$rows"
 }
 
@@ -139,13 +152,16 @@ audit_flatpak() {
 }
 
 cmd_audit() {
-    local arg filter=all installation='' quiet=0 show_all=0 output
+    local arg filter=all installation='' origin_filter='' quiet=0 show_all=0 output
     local -A managed=() ignored=()
     for arg in "$@"; do
         case $arg in
             --pacman|--orphans|--flatpak)
                 [[ $filter == all ]] || fail 'choose one audit category'
                 filter=${arg#--} ;;
+            --native|--foreign)
+                [[ -z $origin_filter ]] || fail 'choose one pacman source'
+                origin_filter=${arg#--} ;;
             --user|--system)
                 [[ -z $installation ]] || fail 'choose one Flatpak installation'
                 installation=${arg#--} ;;
@@ -155,6 +171,8 @@ cmd_audit() {
         esac
     done
     [[ -z $installation || $filter == flatpak ]] || fail 'scope requires --flatpak'
+    [[ -z $origin_filter || $filter == pacman || $filter == orphans ]] ||
+        fail 'source requires --pacman or --orphans'
     if (( quiet )); then
         [[ $filter != all && $show_all == 0 ]] || fail 'quiet audit needs one category and excludes --all'
         [[ $filter != flatpak || -n $installation ]] || fail 'quiet Flatpak audit needs --system or --user'

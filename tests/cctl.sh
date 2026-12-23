@@ -32,6 +32,9 @@ case $1 in
         echo "$4" >> "$DB.calls"
         [[ $4 != fail ]] || exit 1
         echo "$4" >> "$DB" ;;
+    -Qnq)
+        grep -vxE 'addon|ignored|orphan' "$DB"
+        [[ ! -f $DB.source-error ]] ;;
     -Qi)
         while read -r name; do
             reason='Explicitly installed'
@@ -121,6 +124,23 @@ grep -q '^protected .*grub$' "$tmp/all"
 grep -q '^ignored .*ignored$' "$tmp/all"
 ./bin/cctl restore --forget custom
 diff -u <(printf 'trial\naddon\n') <(./bin/cctl audit --pacman -q)
+[[ $(./bin/cctl audit --pacman --native -q) == trial ]]
+[[ $(./bin/cctl audit --foreign --pacman -q) == addon ]]
+[[ $(./bin/cctl audit --orphans --foreign -q) == orphan ]]
+[[ -z $(./bin/cctl audit --orphans --native -q) ]]
+./bin/cctl audit --pacman --all > "$tmp/sources"
+grep -Eq '^pacman +native +trial$' "$tmp/sources"
+grep -Eq '^pacman +foreign +addon$' "$tmp/sources"
+grep -Eq '^ignored +foreign +ignored$' "$tmp/sources"
+grep -Eq '^protected +native +grub$' "$tmp/sources"
+reject ./bin/cctl audit --native
+reject ./bin/cctl audit --pacman --native --foreign
+reject ./bin/cctl audit --flatpak --foreign
+touch "$DB.source-error"
+reject ./bin/cctl audit --pacman --foreign -q
+reject ./bin/cctl audit --pacman -q
+[[ $(./bin/cctl audit --flatpak --system -q) == org.example.App ]]
+rm "$DB.source-error"
 reject ./bin/cctl audit -q
 reject ./bin/cctl audit --flatpak -q
 reject ./bin/cctl audit --orphans --pacman -q

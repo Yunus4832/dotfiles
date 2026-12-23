@@ -6,9 +6,17 @@
 |---|---|
 | `cctl audit` | 本机显式安装包、孤儿依赖，以及安装了 Flatpak 时的应用 |
 | `cctl audit --pacman` | 清单外显式安装包，含 AUR 和本地安装包 |
+| `cctl audit --pacman --native` | 仅查看本机同步仓库中能找到的包 |
+| `cctl audit --pacman --foreign` | 仅查看同步仓库中找不到的外部包，包括常见的 AUR 包 |
 | `cctl audit --orphans` | 作为依赖安装，且没有必需或可选反向依赖的包 |
 | `cctl audit --flatpak` | Flatpak 应用，不包含运行时。可用 `--user` 或 `--system` 限定范围 |
 | `cctl audit --all` | 在报告中额外列出本地忽略项，可与一个类别组合 |
+
+## 来源筛选
+
+`--pacman` 和 `--orphans` 均可搭配 `--native` 或 `--foreign`，两者互斥。省略时显示两种来源。报告的 SOURCE 列按本机 `pacman -Qnq` 的查询结果分类，无需联网。已配置的第三方同步仓库也计入 `native`。`foreign` 还可能是手动安装或已从仓库下架的包，无法据此认定最初来自 AUR。
+
+来源分类不改变还原记录和忽略文件的写法，仍使用 `pacman|包名` 忽略。Flatpak 继续按安装范围区分。
 
 ## 判断依据
 
@@ -38,6 +46,7 @@ system|org.example.SystemApp
 
 ```bash
 cctl audit --pacman -q | fzf -m
+cctl audit --pacman --foreign -q | fzf -m
 cctl audit --orphans -q
 cctl audit --flatpak --user -q
 cctl audit --flatpak --system -q
