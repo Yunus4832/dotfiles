@@ -192,14 +192,16 @@ sudo systemctl enable --now bluetooth.service
 | 软件包 | 说明 |
 |--------|------|
 | `fcitx5` | 输入法框架 |
-| `fcitx5-chinese-addons` | 中文扩展 |
-| `fcitx5-cn-meta` | 中文元包 |
+| `wowtype-core` | 自带词库的拼音和双拼引擎，提供 `wowtype-config` |
+| `python-gobject`、`gtk4`、`libadwaita` | WowType 图形设置依赖 |
 | `fcitx5-qt` | Qt 支持 |
 | `fcitx5-gtk` | GTK 支持 |
 
 已安装 WowType 的设备可通过 `wowtype-config` 打开设置，图形界面需要 `python-gobject`、`gtk4` 和 `libadwaita`。使用 systemd XDG 自启动的设备执行 `cctl apply fcitx5` 后，运行 `systemctl --user daemon-reload` 和 `systemctl --user restart app-org.fcitx.Fcitx5@autostart.service`。托盘的“配置”会在该服务内打开 WowType，缺少 `wowtype-config` 时跳过重定向。
 
-全局快捷键和行为设置保存在 `~/.config/fcitx5/config`，输入法分组在 `~/.config/fcitx5/profile`。手动修改配置后，可执行 `fcitx5-remote -r` 重新加载。
+`cctl apply fcitx5` 管理 `~/.config/fcitx5/config` 和 `~/.config/fcitx5/profile`，默认只启用 WowType。引擎设置 `conf/wowtype.conf` 和个人词库不随仓库分发。
+
+Umbriel 和 Niri 保留 `XMODIFIERS=@im=fcitx` 供 XWayland 使用。原生 Wayland 应用优先使用合成器的输入法协议，不要全局设置 `GTK_IM_MODULE` 和 `QT_IM_MODULE`。旧的 `fcitx5-cn-meta` 会安装 `/etc/profile.d/fcitx5.sh`，升级已有环境时需要单独移除该元包，注销后重新登录使会话环境生效。
 
 ### 浏览器
 
@@ -298,8 +300,6 @@ nmtui
 ```ini
 GDK_SCALE=1                      # 缩放
 XCURSOR_SIZE=24                  # 光标大小
-GTK_IM_MODULE=fcitx              # 输入法 (GTK)
-QT_IM_MODULE=fcitx               # 输入法 (Qt)
 XMODIFIERS=@im=fcitx             # 输入法
 _JAVA_AWT_WM_NONREPARENTING=1    # Java 应用配置
 ```

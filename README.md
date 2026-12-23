@@ -140,7 +140,7 @@ Umbriel 中用 `Mod+T` 在滚动和堆叠布局间切换，堆叠模式下用 `M
 
 ### 输入法与代理
 
-`cctl apply fcitx5` 同步主题、经典界面和 WowType 托盘配置入口。保留各机的 `config`、`profile`、引擎设置与词库，避免在双拼设备覆盖输入法列表。详见[输入法](archlinux-install.md#输入法)。
+`cctl apply fcitx5` 同步框架快捷键、输入法分组、主题、经典界面和 WowType 托盘配置入口。默认组仅启用 WowType，各机的双拼方案、引擎设置与个人词库留在本地。详见[输入法](archlinux-install.md#输入法)。
 
 Mihomo 的公共规则仅为 Flathub 下载域名 `dl.flathub.org` 增加直连。各机的 `config.yaml.patch`、订阅与运行缓存不入库。
 

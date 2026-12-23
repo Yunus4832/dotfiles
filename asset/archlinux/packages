@@ -94,9 +94,9 @@ chafa
 wl-clipboard
 wtype
 fcitx5
-fcitx5-chinese-addons
 wowtype-core
-fcitx5-cn-meta
+gtk4
+libadwaita
 fcitx5-qt
 fcitx5-gtk
 mihomo-bin
