@@ -1,0 +1,50 @@
+{
+  "editor": {
+    "font": "JetBrainsMono Nerd Font",
+    "size": 13
+  },
+  "ui": {
+    "font": "JetBrainsMono Nerd Font",
+    "size": 12,
+    "fontWeight": 500
+  },
+  "terminal": {
+    "enabled": true,
+    "position": "bottom"
+  },
+  "vim": {
+    "enabled": true
+  },
+  "git": {
+    "enabled": true,
+    "commitTree": true,
+    "combinedDiff": true
+  },
+  "remote": {
+    "enabled": true
+  },
+  "keyboard": {
+    "shortcuts": {
+      "runConfiguration": [
+        "f6"
+      ],
+      "runCurrentFile": [
+        "f5"
+      ]
+    }
+  },
+  "lsp": {
+    "enabled": true
+  },
+  "debug": {
+    "enabled": false
+  },
+  "plugins": {
+    "enabled": true
+  },
+  "darkTheme": "monarcula",
+  "tree": {
+    "stickyScroll": true,
+    "showIndentGuides": true
+  }
+}

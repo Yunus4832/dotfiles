@@ -25,3 +25,4 @@ fcitx5|.config/fcitx5/conf/classicui.conf|~/.config/fcitx5/conf/classicui.conf|f
 fcitx5|.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.conf|~/.config/systemd/user/app-org.fcitx.Fcitx5@autostart.service.d/wowtype.conf|fcitx5,systemd|||
 fcitx5|.config/fcitx5/config|~/.config/fcitx5/config|fcitx5|||
 fcitx5|.config/fcitx5/profile|~/.config/fcitx5/profile|fcitx5,wowtype-core|||
+winc|.config/winc|~/.config/winc|winc|||

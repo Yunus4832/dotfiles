@@ -12,6 +12,7 @@ vim
 ex-vi-compat
 emacs
 helix
+winc
 nano
 ed
 zsh

@@ -138,6 +138,14 @@ Umbriel 中用 `Mod+T` 在滚动和堆叠布局间切换，堆叠模式下用 `M
 - `asset/noctalia/` 下的模板可按需复制到 `~/.config/noctalia/`。其中 `lockscreen-widgets.toml` 使用 1560×1040 逻辑尺寸的 `eDP-1`，隐藏 `DP-1` 登录框。其他设备可用 `noctalia msg lockscreen-widgets-edit` 调整。旧显卡可选 `zz-low-motion.toml` 减少动画和频谱绘制。
 - GUI 写入的 `~/.local/state/noctalia/settings.toml` 优先级更高。各机的布局、位置、壁纸选择、指纹设置、密钥和历史记录均留在本地。部署后可运行 `noctalia config validate` 和 `noctalia msg config-reload`。
 
+### Winc 代码审阅
+
+Arch 基线包含 `winc`。在仓库根目录运行 `winc .`，从命令面板执行 `Git: Show Uncommitted Changes` 集中查看变更。也可以用 `winc -d 旧文件 新文件` 并排比较。
+
+`cctl apply winc` 部署 [.config/winc](.config/winc) 中的基线配置和 [Monarcula 主题](.config/winc/themes/monarcula.json)，包括 Vim 模式、字体、快捷键、模块与 Git 审阅设置。
+
+Winc 的设置页可用于临时试验；需要长期保留的调整，应修改仓库内的 `.config/winc/config.json` 再部署。`cctl apply winc` 和 `cctl apply --all` 都会覆盖受管配置文件，但保留未受管的本地文件（例如插件和其他主题）。API Key 等私有设置不得写入公开仓库，需要时使用 sctl 加密补丁。
+
 ### 输入法与代理
 
 `cctl apply fcitx5` 同步框架快捷键、输入法分组、主题、经典界面和 WowType 托盘配置入口。默认组仅启用 WowType，各机的双拼方案、引擎设置与个人词库留在本地。详见[输入法](archlinux-install.md#输入法)。

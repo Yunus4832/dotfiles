@@ -1,0 +1,75 @@
+{
+  "name": "Monarcula",
+  "base": "ember",
+  "dark": true,
+  "tintedTab": true,
+  "colors": {
+    "frame": "#202325",
+    "card": "#232628",
+    "popup": "#2D3032",
+    "text": "#FDF9F3",
+    "textMuted": "#838E8F",
+    "textDim": "#5C6370",
+    "accent": "#66D9EF",
+    "accentFill": "#4E5254",
+    "selection": "#4E5254",
+    "error": "#F92672",
+    "warning": "#E6DB71",
+    "gutter": {
+      "normal": "#5C6370",
+      "current": "#A6E22E"
+    },
+    "git": {
+      "modified": "#66D9EF",
+      "added": "#A6E22E",
+      "deleted": "#838E8F",
+      "conflict": "#F92672",
+      "untracked": "#F92672"
+    },
+    "diff": {
+      "modified": "#6593EF",
+      "added": "#A6E22E",
+      "deleted": "#838E8F"
+    },
+    "syntax": {
+      "text": "#FDF9F3",
+      "keyword": "#F92672",
+      "type": "#66D9EF",
+      "string": "#E6DB71",
+      "number": "#6593EF",
+      "comment": "#838E8F",
+      "function": "#A6E22E",
+      "decorator": "#E6DB71",
+      "property": "#FDF9F3",
+      "interpolation": "#E6DB71",
+      "variable": "#FDF9F3",
+      "parameter": "#FD971F",
+      "constant": "#AE81FF",
+      "namespace": "#66D9EF",
+      "builtin": "#66D9EF",
+      "operator": "#F92672",
+      "tag": "#F92672",
+      "attribute": "#66D9EF",
+      "escape": "#AE81FF",
+      "macro": "#F92672"
+    },
+    "ansi": {
+      "black": "#232628",
+      "red": "#F92672",
+      "green": "#A6E22E",
+      "yellow": "#E6DB71",
+      "blue": "#66D9EF",
+      "magenta": "#FD5FF0",
+      "cyan": "#66D9EF",
+      "white": "#FDF9F3",
+      "brightBlack": "#838E8F",
+      "brightRed": "#F92672",
+      "brightGreen": "#A6E22E",
+      "brightYellow": "#E6DB71",
+      "brightBlue": "#6593EF",
+      "brightMagenta": "#FD5FF0",
+      "brightCyan": "#66D9EF",
+      "brightWhite": "#FDF9F3"
+    }
+  }
+}
