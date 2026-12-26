@@ -94,21 +94,11 @@ endif
 plug#begin()
 
 # 美化
-# 主题切换
-Plug 'flazz/vim-colorschemes'
-
 # 状态栏
 Plug 'bling/vim-airline'
 
-# 状态栏主题
-Plug 'vim-airline/vim-airline-themes'
-
 # 启动页面提示
 Plug 'mhinz/vim-startify'
-
-# 颜色主题
-Plug 'tomasr/molokai'
-Plug 'morhetz/gruvbox'
 
 # 文件结构索引
 if g:my_tagbar_enable
@@ -228,9 +218,11 @@ plug#end()
 # 设置 leader 键
 g:mapleader = "\<Space>"
 
-# 始终关闭 modifyOtherKeys 模式, 不关闭可能会影响 Alt 键映射
-&t_TI = ""
-&t_TE = ""
+# 保留传统的 Esc 前缀 Alt 键。禁用协议切换时也要关闭状态查询，
+# 避免终端回复 CSI ?0u 后 Vim 不再识别 Alt+=。
+set t_TI=
+set t_TE=
+set t_RK=
 
 # 关闭终端类型查询
 # 如果不关闭，在打开大文件时，可能会因为 vim
@@ -382,63 +374,79 @@ filetype plugin indent on
 syntax on
 syntax enable
 
-# 配色方案
-try
-    colorscheme Monokai
-catch /E185:/
-    colorscheme habamax
-endtry
+# 配色方案（主题随仓库部署，不依赖主题插件）
+if has('termguicolors') && $COLORTERM =~? 'truecolor\|24bit'
+    set termguicolors
+endif
+colorscheme monarcula
 
-# 配色切换时恢复原生补全菜单高亮
-def! g:MyCmdlineMenuStyle()
+# 终端背景默认透明；重载主题时保留本次会话的 Black 状态。
+if !exists('g:my_black_background')
+    g:my_black_background = false
+endif
+
+def! g:MyBackgroundStyle()
+    if g:my_black_background
+        hi Normal ctermbg=black guibg=#000000
+    else
+        hi Normal ctermbg=NONE guibg=NONE
+    endif
+
+    # NONE 继承 Normal；透明时不能使用 ctermbg=bg（E420）。
+    hi LineNr ctermbg=NONE guibg=NONE
+    hi CursorLineNr ctermbg=NONE guibg=NONE
+    hi SignColumn ctermbg=NONE guibg=NONE
+    hi FoldColumn ctermbg=NONE guibg=NONE
+enddef
+
+# 配色切换时恢复个人高亮微调
+def! g:MyHighlightStyle()
+    g:MyBackgroundStyle()
+
+    # 原生补全菜单及 CoC 浮窗跟随 Normal 背景。
     highlight! link Pmenu Normal
     highlight! link PmenuBorder Normal
+    highlight! link CocFloating Pmenu
+    highlight! link CocFloatBorder PmenuBorder
     highlight PmenuMatch ctermfg=Green guifg=#00FF00
     highlight PmenuMatchSel cterm=bold gui=bold ctermfg=Green guifg=#00FF00
+
+    # 空白字符不覆盖行背景。
+    hi Error ctermbg=NONE guibg=NONE
+    hi Conceal ctermbg=NONE guibg=NONE
+    hi NonText ctermbg=NONE guibg=NONE
+    hi SpecialKey ctermbg=NONE ctermfg=59 guifg=#5f5f5f guibg=NONE
+
+    hi CursorLine ctermbg=236 guibg=#303030
+    hi CursorColumn ctermbg=236 guibg=#303030
+    hi Search ctermbg=64 guibg=#5f875f ctermfg=231 guifg=#ffffff
+
+    # 保留原 GitGutter 标记颜色，背景继承标志列。
+    hi GitGutterAdd ctermfg=22 guifg=#005f00 ctermbg=NONE guibg=NONE
+    hi GitGutterChange ctermfg=3 guifg=#cdcd00 ctermbg=NONE guibg=NONE
+    hi GitGutterDelete ctermfg=8 guifg=#878787 ctermbg=NONE guibg=NONE
+    hi GitGutterChangeDelete ctermfg=3 guifg=#cdcd00 ctermbg=NONE guibg=NONE
+
+    # CoC 内联提示
+    hi CocInlayHint ctermfg=12 ctermbg=NONE guifg=#15aabf guibg=NONE
+    hi CocHintVirtualText ctermfg=12 ctermbg=NONE guifg=#15aabf guibg=NONE
 enddef
-g:MyCmdlineMenuStyle()
+g:MyHighlightStyle()
 
 augroup MyMenuColors
     autocmd!
-    autocmd ColorScheme * call g:MyCmdlineMenuStyle()
+    autocmd ColorScheme * call g:MyHighlightStyle()
 augroup END
-
-# 主题颜色自定义配置
-hi Error ctermbg=NONE guibg=#000000
-hi CursorLineNr ctermbg=NONE guibg=#000000
-hi Conceal ctermbg=NONE guibg=#000000
-hi NonText ctermbg=NONE guibg=#000000
-hi Normal ctermbg=NONE guibg=#000000
-hi LineNr ctermbg=NONE guibg=#000000
-hi SignColumn ctermbg=NONE guibg=#000000
-
-hi CursorLine ctermbg=236 guibg=#303030
-hi CursorColumn ctermbg=236 guibg=#303030
-hi Search ctermbg=64 guibg=#5f875f ctermfg=231 guifg=#ffffff
-hi SpecialKey ctermbg=NONE ctermfg=59 guifg=#5f5f5f guibg=#000000
-
-# Git 变更标记
-hi GitGutterAdd ctermfg=22 guifg=#005f00 ctermbg=NONE guibg=#000000
-hi GitGutterChange ctermfg=3 guifg=#cdcd00 ctermbg=NONE guibg=#000000
-hi GitGutterDelete ctermfg=8 guifg=#878787 ctermbg=NONE guibg=#000000
-hi GitGutterChangeDelete ctermfg=3 guifg=#cdcd00 ctermbg=NONE guibg=#000000
-
-# CoC 内联提示
-hi CocInlayHint ctermfg=12 ctermbg=NONE guifg=#15aabf guibg=#000000
-hi CocHintVirtualText ctermfg=12 ctermbg=NONE guifg=#15aabf guibg=#000000
 
 # 设置终端的默认背景色
 def! g:Black(bang: bool)
     if bang
         var current = synIDattr(hlID('Normal'), 'bg', 'cterm')
-        if current == 'black' || current == '0'
-            hi Normal ctermbg=NONE
-        else
-            hi Normal ctermbg=black
-        endif
+        g:my_black_background = current !=# 'black' && current !=# '0'
     else
-        hi Normal ctermbg=black
+        g:my_black_background = true
     endif
+    g:MyBackgroundStyle()
 enddef
 
 command! -bang Black call g:Black(<bang>0)
@@ -448,7 +456,7 @@ command! -bang Black call g:Black(<bang>0)
 #=====================================================================
 
 # 加强版状态栏
-g:airline_theme = 'dark_minimal'
+g:airline_theme = 'monarcula'
 
 # 使用 powerline 打过补丁的字体
 g:airline_powerline_fonts = 1
@@ -652,6 +660,8 @@ endif
 
 # terminal-help 配置
 g:terminal_height = 20
+# Alt+= 仍可切回同一终端，避免 bn/bp 选中隐藏的终端。
+g:terminal_list = 0
 
 def! g:SetTerminalQMap()
     if &buftype !=# 'terminal'
@@ -1341,7 +1351,7 @@ endif
 augroup AutoReloadConfig
     autocmd!
     execute 'autocmd BufWritePost ' .. fnameescape(g:my_vimrc)
-        .. ' source <afile> | AirlineTheme dark_minimal'
+        .. ' source <afile> | AirlineTheme monarcula'
 augroup END
 
 def AutoMkdir(dir: string, force: number)
