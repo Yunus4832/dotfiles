@@ -138,6 +138,22 @@ Umbriel 中用 `Mod+T` 在滚动和堆叠布局间切换，堆叠模式下用 `M
 - `asset/noctalia/` 下的模板可按需复制到 `~/.config/noctalia/`。其中 `lockscreen-widgets.toml` 使用 1560×1040 逻辑尺寸的 `eDP-1`，隐藏 `DP-1` 登录框。其他设备可用 `noctalia msg lockscreen-widgets-edit` 调整。旧显卡可选 `zz-low-motion.toml` 减少动画和频谱绘制。
 - GUI 写入的 `~/.local/state/noctalia/settings.toml` 优先级更高。各机的布局、位置、壁纸选择、指纹设置、密钥和历史记录均留在本地。部署后可运行 `noctalia config validate` 和 `noctalia msg config-reload`。
 
+### Vim 代码审阅
+
+`Space f` 打开 NERDTree，`Space vv` 打开 Fugitive，同一标签页只保留一个右侧栏。跨仓库执行 `Space vv` 时，侧栏切换到当前仓库。两种侧栏都不出现在顶部缓冲区列表中，`Space bn` 和 `Space bp` 会跳过它们。在 NERDTree 中按回车打开文件后，目录树保持可见。两个侧栏用整行高亮代替列表中的字符光标，底部提示常用按键。Git 内联补丁和搜索时恢复光标。
+
+Git 侧栏默认 40 列，打开时按文件名长度适当加宽，最多 52 列。未跟踪、未暂存和已暂存的文件分别按目录分组。Fugitive 逐个列出未跟踪目录中的文件，方便单独审阅和暂存。首层显示项目目录，更深的路径合并为一行。目录标题仅供浏览，不能选中或折叠。文件行保留原始路径，可搜索，也可用 `:echo getline(".")` 查看当前行原文。
+
+Fugitive 原生的 `dh`（上下比较）和 `dv`（左右比较）只影响本次操作。两侧状态栏只显示版本（工作区 `WORK`、暂存区 `INDEX` 或短提交号）、文件名、未保存标记和行号。在任一侧按 `Space vv` 返回原来的列表位置。侧栏内按 `=` 展开或收起内联差异，按 `q` 仅关闭侧栏，保留 Diff 视图。在编辑区执行 `:q` 时，如果当前标签页只会剩下 Git 侧栏或 NERDTree，侧栏也会关闭。
+
+在 NERDTree 内按 `gd` 切换 Git 变更过滤，只显示有改动的文件及其父目录。沿用原来的树、展开状态和按键。原生 `f` 控制所有过滤器，`I` 控制隐藏文件，`R` 刷新目录及变更状态。已删除的文件通过 `Space vv` 查看。
+
+- `Space vD` 切换上下／左右分栏。没有打开 Diff 时设置下次的布局。默认上下分栏。当前 Vim 会话内，`Space vd`、`Space vj/vk` 和树中的 `d` 共用这一布局。
+- `Space vq` 退出当前标签页的 Diff。Fugitive 双栏比较会收起对照窗，优先保留工作区文件。手动比较和多方合并会保留全部文件窗口，退出比较后可继续使用审阅导航。
+- 在树中按 `d` 比较选中文件，在编辑区按 `Space vd` 比较当前文件。没有磁盘变更时不打开 Diff。
+- `Space vj` / `Space vk` 循环查看下一项 / 上一项。右侧 Git 栏已打开时按其列表顺序切换，包括删除项，跳过未展开的目录。新增文件和未跟踪文件只显示一栏。未暂存区比较工作区与索引，已暂存区比较索引与 HEAD。
+- 未打开 Git 栏时按路径排序，跳过已删除文件和二进制文件。比较以 HEAD 为基准，包含已暂存和未暂存的改动。新增文件直接单栏显示。沿用 Vim 的窗口操作，不创建新 Tab。原来的 `Space ;d` 文件选择器继续可用。
+
 ### Winc 代码审阅
 
 Arch 基线包含 `winc`。在仓库根目录运行 `winc .`，从命令面板执行 `Git: Show Uncommitted Changes` 集中查看变更。也可以用 `winc -d 旧文件 新文件` 并排比较。

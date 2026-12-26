@@ -1,0 +1,484 @@
+#!/usr/bin/env bash
+# Uses local vim-plug installations, without installing plugins or deploying dotfiles.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+plugins=${XDG_CONFIG_HOME:-"$HOME/.config"}/vim/plugged
+test -d "$plugins/nerdtree" || { echo "NERDTree required" >&2; exit 1; }
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir -p "$tmp/config" "$tmp/sample repo/src" "$tmp/sample repo/new dir"
+cp -R "$root/.config/vim" "$tmp/config/vim"
+ln -s "$plugins" "$tmp/config/vim/plugged"
+git init -q "$tmp/other"
+echo other > "$tmp/other/demo.txt"
+cd "$tmp/sample repo"
+git init -q
+git config status.showUntrackedFiles normal
+echo clean > clean.txt
+echo original > src/edited.txt
+echo before > src/old.txt
+echo removed > src/gone.txt
+git add .
+git -c user.email=test@example.invalid -c user.name=test commit -qm initial
+git mv src/old.txt 'src/新 name.txt'
+echo edited >> src/edited.txt
+echo new > 'new dir/added.txt'
+rm src/gone.txt
+export XDG_CONFIG_HOME="$tmp/config" REVIEW_TEST="$tmp"
+run_vim() {
+    VIM_TEST="$tmp/$1.vim" TERM=xterm-256color timeout 20 script -qec \
+        'stty rows 40 cols 160; vim -n -i NONE -S "$VIM_TEST" clean.txt' /dev/null >/dev/null
+}
+
+cat > "$tmp/check.vim" <<'VIM'
+set nomore
+" -S 在 VimEnter 之前执行，单独触发本配置的注册事件。
+doautocmd ReviewAirline VimEnter
+function! Titles(lnum)
+    " Vim lists virtual lines nearest to the file first.
+    return reverse(map(prop_list(a:lnum, {'types': ['ReviewDirectory']}), 'v:val.text'))
+endfunction
+function! CheckStatus()
+    call airline#update_statusline()
+    let other = winnr('k') == winnr() ? winnr('h') : winnr('k')
+    let work = airline#statusline(winnr())
+    let base = airline#statusline(other)
+    call assert_match('%#airline_a# *WORK ', work)
+    call assert_match('%#airline_a_inactive# INDEX ', base)
+    for bar in [work, base]
+        call assert_match('.*%<%t.*&modified.*%=.*.*airline_z.*%l/%L', bar)
+    endfor
+    call assert_equal(1, count(base, 'EditorEdge'))
+    call assert_equal(winnr('k') == winnr() ? 2 : 1, count(work, 'EditorEdge'))
+endfunction
+function! CheckDiff(file, lines)
+    call assert_equal(1, tabpagenr('$'))
+    call assert_equal(a:file, expand('%:t'))
+    call assert_true(&diff)
+    let base = winnr('k')
+    call assert_notequal(winnr(), base)
+    call assert_equal(win_screenpos(0)[1], win_screenpos(base)[1])
+    call assert_equal(a:lines, getbufline(winbufnr(base), 1, '$'))
+endfunction
+try
+    call assert_equal({}, gitreview#Changes($REVIEW_TEST))
+    silent edit src/edited.txt
+    call feedkeys(' vD vd', 'xt')
+    call assert_equal('row', winlayout()[0])
+    call feedkeys(' vq vD vd', 'xt')
+    call assert_equal('col', winlayout()[0])
+    call feedkeys(' vq', 'xt')
+    silent edit clean.txt
+    bwipeout src/edited.txt
+    let longdir = 'Survivalcraft.Client/Network/Handling/Presentation'
+    let longfile = longdir .. '/ClientComponentVitalStatPackageHandler.cs'
+    call mkdir(longdir, 'p')
+    call writefile(['demo'], longfile)
+    call feedkeys(' vv', 'xt')
+    call assert_true(search('^? Survivalcraft.Client/', 'w') > 0)
+    call assert_equal('? ' .. longfile, getline('.'))
+    call assert_equal(46, winwidth(0))
+    let headings = ['▾ Survivalcraft.Client/', '  ▾ Network/Handling/Presentation/']
+    call assert_equal(headings, Titles(line('.')))
+    let selectedFile = line('.')
+    doautocmd ReviewSidebar CursorMoved
+    call assert_equal([], Titles(selectedFile))
+    call assert_equal(2, len(prop_list(selectedFile - 1, {'types': ['ReviewAboveSelection']})))
+    normal! j
+    doautocmd ReviewSidebar CursorMoved
+    call assert_equal(headings, Titles(selectedFile))
+    call assert_equal([], prop_list(selectedFile - 1, {'types': ['ReviewAboveSelection']}))
+    call cursor(selectedFile, 1)
+    let pattern = filter(getmatches(), 'v:val.group ==# "Conceal"')[0].pattern
+    call assert_equal(longdir .. '/', matchstr(getline('.'), pattern))
+    call assert_equal('src/', matchstr('M src/edited.txt', pattern))
+    call assert_equal('', matchstr('+ ' .. longfile, pattern))
+    call feedkeys('s', 'xt')
+    call assert_true(search('^A Survivalcraft.Client/', 'w') > 0)
+    call assert_equal(headings, Titles(line('.')))
+    call assert_equal([longfile], systemlist('git diff --cached --name-only -- Survivalcraft.Client'))
+    call feedkeys('u', 'xt')
+    call assert_true(search('^? Survivalcraft.Client/', 'w') > 0)
+    call assert_equal(headings, Titles(line('.')))
+    call assert_equal([], systemlist('git diff --cached --name-only -- Survivalcraft.Client'))
+    call assert_equal(['  '], map(prop_list(line('.'), {'types': ['ReviewIndent']}), 'v:val.text'))
+    call assert_true(search('^M src/edited.txt$', 'w') > 0)
+    call assert_equal(['▾ src/'], Titles(line('.')))
+    call feedkeys('=', 'xt')
+    call assert_true(search('^@@ ', 'nw') > 0)
+    call assert_equal(['▾ src/'], Titles(line('.')))
+    call feedkeys('=', 'xt')
+    call assert_true(search('^D src/gone.txt$', 'w') > 0)
+    call assert_equal([], Titles(line('.')))
+    call assert_true(search('^R src/old.txt', 'w') > 0)
+    call assert_equal(['▾ src/'], Titles(line('.')))
+    call assert_true(search('^? Survivalcraft.Client/', 'w') > 0)
+    for key in ['dh', 'dv', 'ds', 'dd']
+        call assert_false(empty(maparg(key, 'n')))
+        call assert_notmatch('gitreview#', maparg(key, 'n'))
+    endfor
+    normal! k
+    call feedkeys(' vj', 'xt')
+    call assert_false(&diff)
+    call assert_equal(longfile, expand('%:.'))
+    call feedkeys(' vvq', 'xt')
+    silent edit clean.txt
+    execute 'bwipeout' bufnr(longfile)
+    call delete(longfile)
+    Startify
+    call airline#update_statusline()
+    call assert_match('startify.*%#airline_c#', airline#statusline(1))
+    for keys in [' vv', ' f']
+        call feedkeys(keys, 'xt')
+        call assert_equal(keys == ' vv' ? 'fugitive' : 'nerdtree', &ft)
+        call airline#update_statusline()
+        call assert_match('startify.*SidebarEdge', airline#statusline(1))
+        call assert_notmatch('EditorEdge', airline#statusline(1))
+        call feedkeys('q', 'xt')
+        call assert_equal('startify', &ft)
+        call airline#update_statusline()
+        call assert_notmatch('SidebarEdge', airline#statusline(1))
+    endfor
+    silent edit clean.txt
+    let origin = win_getid()
+    call feedkeys(' f', 'xt')
+    call assert_equal('nerdtree', &ft)
+    call airline#update_statusline()
+    call assert_match('^%#SidebarEdge#█%#airline_c# Files ', &l:statusline)
+    call assert_equal(0, getwininfo(win_getid())[0].textoff)
+    call assert_true(&cursorline)
+    call assert_false(&cursorcolumn)
+    call assert_equal(&t_vi, &t_ve)
+    call assert_true(search('clean.txt', 'w') > 0)
+    call feedkeys("\<CR>", 'xt')
+    call assert_equal('clean.txt', expand('%:t'))
+    call assert_true(g:NERDTree.IsOpen())
+    call assert_equal(2, winnr('$'))
+    call feedkeys(' vv', 'xt')
+    call assert_false(g:NERDTree.IsOpen())
+    call assert_equal('fugitive', &ft)
+    call feedkeys(' f', 'xt')
+    call assert_equal('nerdtree', &ft)
+    call assert_equal(2, winnr('$'))
+    call feedkeys(' vv', 'xt')
+    call assert_false(g:NERDTree.IsOpen())
+    call assert_equal(2, winnr('$'))
+    let sidebar = win_getid()
+    call airline#update_statusline()
+    call assert_match('^%#SidebarEdge#█%#airline_c# Git ', &l:statusline)
+    call assert_equal(1, getwininfo(win_getid())[0].textoff)
+    call assert_true(&cursorline)
+    call assert_false(&cursorcolumn)
+    call assert_equal(&t_vi, &t_ve)
+    call assert_equal('fugitive', &ft)
+    call assert_false(buflisted(bufnr()))
+    call win_gotoid(origin)
+    badd src/edited.txt
+    call feedkeys(' bn', 'xt')
+    call assert_equal('edited.txt', expand('%:t'))
+    call feedkeys(' bn', 'xt')
+    call assert_equal('clean.txt', expand('%:t'))
+    call feedkeys(' bp', 'xt')
+    call assert_equal('edited.txt', expand('%:t'))
+    call feedkeys(' vv', 'xt')
+    call assert_equal(sidebar, win_getid())
+    call assert_false(buflisted(bufnr()))
+    call assert_equal(winnr('$'), winnr())
+    call assert_true(search('^? new dir/', 'w') > 0)
+    normal! k
+    call feedkeys(' vj', 'xt')
+    call assert_equal('added.txt', expand('%:t'))
+    call assert_false(&diff)
+    call assert_equal(2, winnr('$'))
+    call feedkeys(' vv', 'xt')
+    call assert_true(search('^M src/edited.txt$', 'w') > 0)
+    let selected = line('.')
+    call feedkeys('dv', 'xt')
+    call assert_true(&diff)
+    call assert_equal(3, winnr('$'))
+    call CheckStatus()
+    call assert_equal(g:NERDTreeWinSize, winwidth(win_id2win(sidebar)))
+    call feedkeys("\<C-w>h vq", 'xt')
+    call assert_false(&diff)
+    call assert_equal('edited.txt', expand('%:t'))
+    call assert_equal(2, winnr('$'))
+    call feedkeys(' vv', 'xt')
+    call assert_equal(sidebar, win_getid())
+    call assert_equal(selected, line('.'))
+    " 原生 dv 仅决定本次方向，Space vD 才更新导航偏好。
+    call feedkeys(' vD vj', 'xt')
+    call assert_notequal(winnr(), winnr('h'))
+    let focus = win_getid()
+    let windows = sort(gettabinfo(tabpagenr())[0].windows)
+    call feedkeys(' vD', 'xt')
+    call assert_equal(windows, sort(gettabinfo(tabpagenr())[0].windows))
+    call assert_equal(focus, win_getid())
+    call assert_equal('col', winlayout()[1][0][0])
+    call assert_equal(1, &diff)
+    call CheckStatus()
+    call assert_equal(g:NERDTreeWinSize, winwidth(win_id2win(sidebar)))
+    call feedkeys("\<C-w>k vk", 'xt')
+    call assert_equal('edited.txt', expand('%:t'))
+    call assert_true(&diff)
+    call feedkeys(' vj', 'xt')
+    call assert_equal(3, winnr('$'))
+    call feedkeys(' vv', 'xt')
+    call assert_equal(sidebar, win_getid())
+    let panes = filter(gettabinfo(tabpagenr())[0].windows, 'v:val != sidebar')
+    call feedkeys(' f', 'xt')
+    call assert_equal('nerdtree', &ft)
+    call assert_equal(3, winnr('$'))
+    call assert_equal(0, win_id2win(sidebar))
+    call feedkeys(' vv', 'xt')
+    call assert_equal('fugitive', &ft)
+    call assert_equal(3, winnr('$'))
+    call feedkeys('q', 'xt')
+    call assert_equal(panes, gettabinfo(tabpagenr())[0].windows)
+    for id in panes
+        call assert_true(getwinvar(id, '&diff'))
+    endfor
+    call feedkeys(' vq', 'xt')
+    call assert_equal(1, winnr('$'))
+    call assert_false(&diff)
+    call feedkeys(' vv', 'xt')
+    call assert_true(search('^M src/edited.txt$', 'w') > 0)
+    call feedkeys('dh vvq', 'xt')
+    call assert_true(&diff)
+    call feedkeys(' vk', 'xt')
+    call assert_equal('added.txt', expand('%:t'))
+    call assert_false(&diff)
+    silent edit clean.txt
+    vertical diffsplit src/edited.txt
+    let manual = gettabinfo(tabpagenr())[0].windows
+    call feedkeys(' vv vj vk', 'xt')
+    call assert_equal('fugitive', &ft)
+    call feedkeys('q', 'xt')
+    call assert_equal(manual, gettabinfo(tabpagenr())[0].windows)
+    split src/新\ name.txt
+    diffoff
+    call feedkeys(' vd', 'xt')
+    call assert_equal(3, winnr('$'))
+    close
+    for id in manual
+        call assert_true(getwinvar(id, '&diff'))
+    endfor
+    call feedkeys(' vq', 'xt')
+    call assert_equal(manual, gettabinfo(tabpagenr())[0].windows)
+    for id in manual
+        call assert_false(getwinvar(id, '&diff'))
+    endfor
+    only
+    silent edit clean.txt
+    call writefile(0z000102, 'src/middle.bin')
+    let origin = win_getid()
+    call feedkeys(' vd', 'xt')
+    call assert_equal(1, winnr('$'))
+    call feedkeys(' vk', 'xt')
+    call assert_equal('新 name.txt', expand('%:t'))
+    call assert_true(&diff)
+    call feedkeys(' vj vk', 'xt')
+    call assert_equal('新 name.txt', expand('%:t'))
+    call feedkeys(' vj', 'xt')
+    call assert_equal('added.txt', expand('%:t'))
+    call assert_false(&diff)
+    call assert_equal(1, winnr('$'))
+    call feedkeys(' vd', 'xt')
+    call assert_equal('added.txt', expand('%:t'))
+    call assert_false(&diff)
+    call feedkeys(' vj', 'xt')
+    call CheckDiff('edited.txt', ['original'])
+    call setline(1, 'unsaved')
+    let edited = bufnr()
+    call feedkeys(' vD', 'xt')
+    call assert_equal('row', winlayout()[0])
+    call feedkeys(' vq vd', 'xt')
+    call assert_equal('row', winlayout()[0])
+    call feedkeys(' vj', 'xt')
+    call assert_equal('row', winlayout()[0])
+    call feedkeys(' vk', 'xt')
+    call assert_equal('unsaved', getline(1))
+    call feedkeys(' vD', 'xt')
+    call CheckDiff('edited.txt', ['original'])
+    call feedkeys(' vj', 'xt')
+    call CheckDiff('新 name.txt', ['before'])
+    call feedkeys(' vj', 'xt')
+    call assert_equal('added.txt', expand('%:t'))
+    call assert_false(&diff)
+    call feedkeys(' vk', 'xt')
+    call CheckDiff('新 name.txt', ['before'])
+    call feedkeys(' vk', 'xt')
+    call CheckDiff('edited.txt', ['original'])
+    call assert_equal('unsaved', getline(1))
+    call assert_equal(2, winnr('$'))
+    call feedkeys("\<C-w>k vq", 'xt')
+    call assert_false(&diff)
+    call assert_equal(edited, bufnr())
+    call assert_equal('unsaved', getline(1))
+    call assert_equal(1, winnr('$'))
+    NERDTree .
+    let tree = bufnr()
+    call assert_false(buflisted(tree))
+    call feedkeys('gd', 'xt')
+    call assert_equal('nerdtree', &ft)
+    call assert_equal(tree, bufnr())
+    call assert_false(search('clean.txt', 'nw'))
+    call writefile(['agent'], 'fresh.txt')
+    call feedkeys('R', 'xt')
+    call assert_true(search('fresh.txt', 'nw') > 0)
+    call assert_true(search('src/', 'w') > 0)
+    call feedkeys('l', 'xt')
+    call assert_true(search('edited.txt', 'w') > 0)
+    call feedkeys('d', 'xt')
+    call assert_equal(origin, win_getid())
+    call CheckDiff('edited.txt', ['original'])
+    call assert_equal('unsaved', getline(1))
+    NERDTreeFocus
+    call feedkeys('gd', 'xt')
+    call assert_true(search('clean.txt', 'nw') > 0)
+    call assert_equal(tree, bufnr())
+    call assert_equal(['unsaved'], getbufline(edited, 1))
+    call feedkeys('q vq vv', 'xt')
+    let firstSide = win_getid()
+    wincmd p
+    execute 'hide edit ' .. fnameescape($REVIEW_TEST .. '/other/demo.txt')
+    let otherRepo = FugitiveGitDir()
+    call feedkeys(' vv', 'xt')
+    call assert_equal('fugitive', &ft)
+    call assert_equal(2, winnr('$'))
+    call assert_equal(0, win_id2win(firstSide))
+    call assert_equal(otherRepo, FugitiveGitDir())
+    call assert_equal(win_getid(), gitreview#Sidebar(otherRepo))
+    call assert_true(search('^? demo.txt$', 'nw') > 0)
+catch
+    call add(v:errors, v:exception .. ' at ' .. v:throwpoint)
+endtry
+call writefile(v:errors, $REVIEW_TEST .. '/result')
+qa!
+VIM
+run_vim check
+cat "$tmp/result"
+test ! -s "$tmp/result"
+# Run each :quit case in a separate Vim. A successful final :quit never returns.
+cat > "$tmp/quit.vim" <<'VIM'
+set nomore noautowriteall noautowrite
+if $CASE == 'tab' | tabnew clean.txt | endif
+if $CASE == 'split' | split clean.txt | endif
+call feedkeys(' vv', 'xt')
+call assert_equal('fugitive', &ft)
+call assert_true(search('^M src/edited.txt$', 'w') > 0)
+call feedkeys("\<CR>", 'xt')
+call assert_equal('edited.txt', expand('%:t'))
+if $CASE == 'finished'
+    let done = term_start(['true'], {'hidden': 1})
+    call term_wait(done, 200)
+    call assert_match('finished', term_getstatus(done))
+endif
+if $CASE == 'tree'
+    call feedkeys(' f', 'xt')
+    call assert_equal('nerdtree', &ft)
+endif
+let use_zsh = index(['finished', 'autowrite', 'tree'], $CASE) >= 0
+if use_zsh || index(['modified', 'exit'], $CASE) >= 0
+    let g:terminal_shell = use_zsh ? 'zsh -f' : '/bin/sh'
+    call TerminalToggle()
+    if use_zsh | sleep 150m | endif
+    let shell = term_getjob(bufnr())
+    call TerminalToggle()
+    if $CASE == 'tree'
+        call assert_equal('nerdtree', &ft)
+        call assert_equal('run', job_status(shell))
+        wincmd p
+        call assert_equal('edited.txt', expand('%:t'))
+    endif
+endif
+if $CASE == 'autowrite'
+    set autowriteall
+    call setline(1, 'saved on quit')
+endif
+call writefile(v:errors + ['opened'], $REVIEW_TEST .. '/quit-result')
+if $CASE == 'modified'
+    call setline(1, 'keep this change')
+    silent! quit
+    call assert_true(v:errmsg =~# 'E37:' || v:errmsg =~# 'E162:')
+    call assert_equal('keep this change', getline(1))
+    call assert_equal('run', job_status(shell))
+    edit!
+else
+    quit
+    if $CASE == 'exit' || use_zsh
+        call assert_report('Vim stayed open')
+    elseif $CASE == 'tab'
+        call assert_equal(1, tabpagenr('$'))
+        call assert_equal('clean.txt', expand('%:t'))
+    else
+        call assert_equal(2, winnr('$'))
+        call assert_true(gitreview#Sidebar(FugitiveGitDir()) > 0)
+    endif
+endif
+call writefile(v:errors + ['returned'], $REVIEW_TEST .. '/quit-result')
+qa!
+VIM
+cases=(split tab modified exit)
+if command -v zsh >/dev/null; then cases+=(finished autowrite tree); fi
+for scenario in "${cases[@]}"; do
+    : > "$tmp/quit-result"
+    CASE=$scenario run_vim quit
+    expected=returned
+    case $scenario in
+        exit|finished|autowrite|tree) expected=opened ;;
+    esac
+    if [[ $scenario == autowrite ]]; then grep -qx 'saved on quit' src/edited.txt; fi
+    diff -u <(echo "$expected") "$tmp/quit-result"
+done
+echo 'Git review tests passed'
+cat > "$tmp/terminal.vim" <<'VIM'
+set nomore noautowriteall noautowrite
+let g:terminal_shell = '/bin/sh'
+function! ExitShell(buf)
+    call term_sendkeys(a:buf, "exit\<CR>")
+    for i in range(100)
+        sleep 20m
+        if !bufexists(a:buf) | return | endif
+    endfor
+    call assert_report('Shell buffer was not removed')
+endfunction
+try
+    call TerminalOpen()
+    let first = t:__terminal_bid__
+    call assert_false(buflisted(first))
+    tabnew
+    call TerminalOpen()
+    let second = t:__terminal_bid__
+    let shell = term_getjob(second)
+    call TerminalClose()
+    call ExitShell(first)
+    call assert_equal('run', job_status(shell))
+    call TerminalToggle()
+    call assert_equal(second, bufnr())
+    call ExitShell(second)
+    call TerminalToggle()
+    call assert_notequal(second, bufnr())
+    call assert_equal('run', job_status(term_getjob(bufnr())))
+    call TerminalClose()
+    tabonly
+    silent edit clean.txt
+    let before = maparg('q', 'n')
+    let task = term_start(['sleep', '10'], {'hidden': 1, 'term_kill': 'kill'})
+    call assert_equal(before, maparg('q', 'n'))
+    let taskjob = term_getjob(task)
+    call setline(1, 'unsaved')
+    silent! quit
+    call assert_match('E\(37\|162\):', v:errmsg)
+    call assert_equal('run', job_status(taskjob))
+    edit!
+catch
+    call add(v:errors, v:exception .. ' at ' .. v:throwpoint)
+endtry
+call writefile(v:errors, $REVIEW_TEST .. '/result')
+qa!
+VIM
+rm -f "$tmp/result"
+run_vim terminal
+cat "$tmp/result"
+test ! -s "$tmp/result"
+echo 'Terminal tests passed'

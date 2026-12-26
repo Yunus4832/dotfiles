@@ -347,6 +347,8 @@ set nofoldenable
 set foldlevel=0
 set foldnestmax=10
 set foldmethod=syntax
+# Diff 保留折叠功能，隐藏额外的两列折叠标记。
+set diffopt+=foldcolumn:0
 
 # 设置 '-' 也是单词部分
 set iskeyword+=-
@@ -417,6 +419,12 @@ def! g:MyHighlightStyle()
     hi NonText ctermbg=NONE guibg=NONE
     hi SpecialKey ctermbg=NONE ctermfg=59 guifg=#5f5f5f guibg=NONE
 
+    hi SidebarSelection cterm=NONE ctermbg=24 gui=NONE guibg=#354D62
+    # Vim 将焦点侧的状态栏边色延伸到分隔格。实心字符遮住边格自身的灰底。
+    hi SidebarEdge cterm=NONE ctermfg=235 ctermbg=239 gui=NONE guifg=#232628 guibg=#4E5254
+    hi! link SidebarEdge_inactive SidebarEdge
+    hi EditorEdge cterm=NONE ctermfg=148 ctermbg=239 gui=NONE guifg=#A6E22E guibg=#4E5254
+    hi! link EditorEdge_inactive EditorEdge
     hi CursorLine ctermbg=236 guibg=#303030
     hi CursorColumn ctermbg=236 guibg=#303030
     hi Search ctermbg=64 guibg=#5f875f ctermfg=231 guifg=#ffffff
@@ -455,42 +463,7 @@ command! -bang Black call g:Black(<bang>0)
 # Status Line and Tabs 状态栏与标签栏
 #=====================================================================
 
-# 加强版状态栏
-g:airline_theme = 'monarcula'
-
-# 使用 powerline 打过补丁的字体
-g:airline_powerline_fonts = 1
-
-# 关闭状态显示空白符号计数
-g:airline#extensions#whitespace#enabled = 0
-g:airline#extensions#whitespace#symbol = '!'
-
-# 开启tabline
-g:airline#extensions#tabline#enabled = 1
-
-# tabline 中 buffer 显示编号
-g:airline#extensions#tabline#buffer_nr_show = 1
-# buffer 名称格式化
-g:airline#extensions#tabline#formatter = 'unique_tail'
-
-if !exists('g:airline_symbols')
-    g:airline_symbols = {}
-endif
-
-# \ue0b0
-g:airline_left_sep = ''
-# \ue0b1
-g:airline_left_alt_sep = ''
-# \ue0b2
-g:airline_right_sep = ''
-# \ue0b3
-g:airline_right_alt_sep = ''
-# \ue0a0
-g:airline_symbols.branch = ''
-# \ue0a1
-g:airline_symbols.linenr = ''
-# \ue0a2
-g:airline_symbols.readonly = ''
+source <sfile>:h/config/statusline.vim
 
 #=====================================================================
 # General Mappings 通用按键映射
@@ -590,51 +563,7 @@ def! g:CloseBuffersMatched(pattern: string)
     airline#update_tabline()
 enddef
 
-# NERDTree 设置
-# 设置自动切换工作目录
-g:NERDTreeChDirMode = 2
-# 设置 NERDTree 子窗口宽度
-g:NERDTreeWinSize = 40
-# 设置 NERDTree 子窗口位置
-g:NERDTreeWinPos = "right"
-# 显示隐藏文件
-g:NERDTreeShowHidden = 1
-# NERDTree 子窗口中不显示冗余帮助信息
-g:NERDTreeMinimalUI = 1
-# 删除文件时自动删除文件对应 buffer
-g:NERDTreeAutoDeleteBuffer = 1
-# 打开文件时自动关闭 NERDTree
-g:NERDTreeQuitOnOpen = 1
-# 当只有一个窗口时自动退出 NERDTree
-#autocmd BufEnter * if tabpagenr('$') == 1 && winnr('$') == 1 && exists('b:NERDTree') && b:NERDTree.isTabTree() | quit | endif
-# 过滤特定后缀的文件
-g:NERDTreeIgnore = ['\.o$[[file]]', '\.class$[[file]]']
-
-# Nerdtree-git-plugin 配置
-# 删除多余的箭头标识文件夹
-g:NERDTreeDirArrowExpandable = ' '
-g:NERDTreeDirArrowCollapsible = ' '
-g:NERDTreeGitStatusUseNerdFonts = 1
-
-# 如果当前缓冲区不是文件打开 VCS 否则定位该文件
-def! g:NERDTreeVcsOrFind()
-    # 判断是否为无文件，不可修改的临时缓冲区
-    if expand('%') == '' && &buftype == '' && !&modifiable
-        # 无文件上下文，打开项目根目录的 NERDTree
-        # VCS 在 Msys2 和 Cygwin 上太慢了, 所有退而去其次
-        if g:os_type ==# "msys" || g:os_type ==# "cygwin"
-            execute 'NERDTree'
-        else
-            execute 'NERDTreeVCS'
-        endif
-    else
-        # 有文件上下文，定位当前文件
-        execute 'NERDTreeFind'
-    endif
-enddef
-
-# 使用 NERDTree 插件查看工程文件。
-nmap <leader>f :call NERDTreeVcsOrFind()<CR>
+source <sfile>:h/config/sidebar.vim
 
 # tagbar 配置信息
 if g:my_tagbar_enable
@@ -658,45 +587,7 @@ endif
 # Terminal 终端
 #=====================================================================
 
-# terminal-help 配置
-g:terminal_height = 20
-# Alt+= 仍可切回同一终端，避免 bn/bp 选中隐藏的终端。
-g:terminal_list = 0
-
-def! g:SetTerminalQMap()
-    if &buftype !=# 'terminal'
-        return
-    endif
-    nmap <buffer> <silent> q :call SafeQuitTerminal()<CR>
-enddef
-
-def! g:SafeQuitTerminal()
-    if &buftype !=# 'terminal'
-        return
-    endif
-    if 'finished' ==# term_getstatus(bufnr('%'))
-        q!
-    endif
-enddef
-
-# 关闭编辑器时自动退出终端
-def! g:WipeoutTerminals()
-    for buf_nr in term_list()
-        exe "bw! " .. buf_nr
-    endfor
-enddef
-
-# 终端任务结束后可用 q 关闭窗口
-augroup TerminalQMap
-    autocmd!
-    autocmd TerminalOpen * call g:SetTerminalQMap()
-augroup END
-
-# 关闭终端
-augroup ShutOffTerminals
-    autocmd!
-    autocmd QuitPre * call g:WipeoutTerminals()
-augroup END
+source <sfile>:h/config/terminal.vim
 
 #=====================================================================
 # Build and Tasks 构建与任务
@@ -1083,15 +974,6 @@ if g:my_git_extension_enable
         nmap <buffer> <silent> q :q<CR>
     enddef
 
-    # 打开 Git
-    def! g:OpenGit()
-        if g:NotGitRepo()
-            return
-        endif
-        exe "belowright Git"
-        nmap <buffer> <silent> q :q<CR>
-    enddef
-
     # 打开 GitLog
     def! g:OpenGitLog()
         if g:NotGitRepo()
@@ -1169,8 +1051,12 @@ nmap <leader>;a :call OpenGitBlame()<CR>
 
 # 版本控制
 if g:my_git_extension_enable
-    # 打开 Git 工具窗口
-    nmap <leader>vv :call OpenGit()<CR>
+    # 比较当前文件，或按路径循环查看变更
+    nnoremap <silent> <leader>vd <Cmd>call gitreview#Open()<CR>
+    nnoremap <silent> <leader>vD <Cmd>call gitreview#ToggleLayout()<CR>
+    nnoremap <silent> <leader>vq <Cmd>call gitreview#Close()<CR>
+    nnoremap <silent> <leader>vk <Cmd>call gitreview#Move(-1)<CR>
+    nnoremap <silent> <leader>vj <Cmd>call gitreview#Move(1)<CR>
     # 回滚当前行的修改
     nmap <leader>vr :call UndoHunk()<CR>
     # 跳转到上一个修改的地方
@@ -1371,7 +1257,7 @@ augroup END
 augroup MyWindowEvents
     autocmd!
     # 部分窗口不显示标号
-    autocmd FileType tagbar,nerdtree setlocal signcolumn=no
+    autocmd FileType tagbar setlocal signcolumn=no
 
     # 离开 Vim 之前保存所有文件，包括挂起
     autocmd VimLeavePre * silent! wall
