@@ -159,7 +159,9 @@ Diff 状态栏中，`F 3/12` 表示当前是变更列表中的第 3 个文件，
 
 ### Winc 代码审阅
 
-Arch 基线包含 `winc`。在仓库根目录运行 `winc .`，从命令面板执行 `Git: Show Uncommitted Changes` 集中查看变更。也可以用 `winc -d 旧文件 新文件` 并排比较。
+Winc 为选装软件。x86_64 设备运行 `cctl restore winc` 安装或升级右侧栏补丁版 `winc-right-sidebar`，再运行 `cctl apply winc` 部署配置。已有官方版时，pacman 会提示是否替换。详见[还原说明](docs/restore.md)。
+
+在仓库根目录运行 `winc .`，从命令面板执行 `Git: Show Uncommitted Changes` 集中查看变更。也可以用 `winc -d 旧文件 新文件` 并排比较。
 
 `cctl apply winc` 部署 [.config/winc](.config/winc) 中的基线配置和 [Monarcula 主题](.config/winc/themes/monarcula.json)，包括 Vim 模式、字体、快捷键、模块与 Git 审阅设置。
 

@@ -55,7 +55,7 @@ sudo pacman -Syuu
 | `gvim` | Vim 的 GUI 版本（可选） |
 | `emacs` | 强大编辑器，依赖其 Org-Mode（可选） |
 | `helix` | Rust 编写的轻量终端编辑器 |
-| `winc` | 轻量图形编辑器，支持 Git 变更树、双栏比较和项目运行配置 |
+| `winc-right-sidebar` | 可选，运行 `cctl restore winc` 从 GitHub Releases 安装或升级右侧栏版，随后运行 `cctl apply winc` |
 | `nano` | 轻量非模式终端编辑器 |
 | `ed` | 原始的行编辑器 |
 | `typora-free` | Markdown 编辑器（AUR） |

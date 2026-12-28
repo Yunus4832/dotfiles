@@ -41,6 +41,10 @@ restore_flatpak org.blender.Blender
 
 `rider` 优先识别 `~/Desktop/rider*`、`~/Applications/Rider*` 下带 Rider 产品标识的独立安装，否则使用 paru 安装 `rider`。`typora` 优先登记已有 `typora`，否则使用 `typora-free`。独立目录只作记录，不参与包名过滤。
 
+Winc 已移出 Arch 基线。在 x86_64 上执行 `cctl restore winc`，从 [GitHub Releases](https://github.com/Yunus4832/winc-right-sidebar/releases/latest) 获取最新正式版，校验 SHA-256、包名和版本后用 `pacman -U` 安装。若已有官方版，由 pacman 提示是否替换。重复执行可升级，同版或更高版本会跳过下载和安装。该包不随官方软件源更新。校验和与包来自同一发布页，安装前请确认信任该仓库。
+
+安装后用 `cctl apply winc` 部署配置。保留官方版的设备可直接部署配置，两种包都满足 `winc` 依赖。
+
 ## 常用选装项
 
 ```bash
