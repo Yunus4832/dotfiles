@@ -35,9 +35,14 @@ cat > "$tmp/check.vim" <<'VIM'
 set nomore
 " -S 在 VimEnter 之前执行，单独触发本配置的注册事件。
 doautocmd ReviewAirline VimEnter
-function! Titles(lnum)
-    " Vim lists virtual lines nearest to the file first.
-    return reverse(map(prop_list(a:lnum, {'types': ['ReviewDirectory']}), 'v:val.text'))
+function! PathHints(lnum)
+    return map(prop_list(a:lnum, {'types': ['ReviewPath']}), 'v:val.text')
+endfunction
+function! CheckSidebarWidths()
+    call assert_equal(3, winnr('$'))
+    call assert_equal(g:NERDTreeWinSize, winwidth(0))
+    call assert_true(abs(winwidth(1) - winwidth(2)) <= 1)
+    call assert_true(getwinvar(1, '&diff') && getwinvar(2, '&diff'))
 endfunction
 function! CheckStatus()
     call airline#update_statusline()
@@ -56,9 +61,8 @@ function! CheckDiff(file, lines)
     call assert_equal(1, tabpagenr('$'))
     call assert_equal(a:file, expand('%:t'))
     call assert_true(&diff)
-    let base = winnr('k')
+    let base = winnr('k') == winnr() ? winnr('h') : winnr('k')
     call assert_notequal(winnr(), base)
-    call assert_equal(win_screenpos(0)[1], win_screenpos(base)[1])
     call assert_equal(a:lines, getbufline(winbufnr(base), 1, '$'))
 endfunction
 try
@@ -69,7 +73,54 @@ try
     call setline(5, 'first change')
     call setline(30, 'second change')
     silent write
+    GitGutter
+    for wait in range(100)
+        if gitgutter#utility#has_repo_path(bufnr()) | break | endif
+        sleep 20m
+    endfor
+    call feedkeys(" fgg\<C-w>p", 'xt')
+    call assert_true(g:NERDTree.IsOpen())
+    call cursor(5, 2)
+    let orig = [winlayout(), bufnr(), getline(1, '$'), &modified, undotree().seq_cur]
     call feedkeys(' vd', 'xt')
+    call assert_equal(orig, [winlayout(), bufnr(), getline(1, '$'), &modified, undotree().seq_cur])
+    call assert_equal(1, len(popup_list()))
+    call assert_equal(['-5', '+first change'], getbufline(winbufnr(popup_list()[0]), 1, '$'))
+    let preview = popup_list()[0]
+    let treeTick = getbufvar(t:NERDTreeBufName, 'changedtick')
+    doautocmd CursorHold
+    doautocmd CursorMoved
+    call assert_equal(treeTick, getbufvar(t:NERDTreeBufName, 'changedtick'))
+    call assert_equal([preview], popup_list())
+    call feedkeys(' vd', 'xt')
+    call assert_equal([], popup_list())
+    for closeKey in ["q", "\<CR>", "\<Esc>"]
+        call feedkeys(' vd', 'xt')
+        call feedkeys('j', 'xt')
+        call assert_equal([5, 2], getpos('.')[1:2])
+        call assert_equal(1, len(popup_list()))
+        call feedkeys('k' .. closeKey, 'xt')
+        call assert_equal([], popup_list())
+        call assert_equal([5, 2], getpos('.')[1:2])
+    endfor
+    call feedkeys(' vd', 'xt')
+    normal! l
+    doautocmd CursorMoved
+    call assert_equal([], popup_list())
+    let longline = repeat("测试abc", 850) .. 'END'
+    call setline(5, longline)
+    call feedkeys(' vd', 'xt')
+    let popup = popup_list()[0]
+    let rows = getbufline(winbufnr(popup), 2, '$')
+    call assert_true(len(rows) > 14)
+    call assert_equal(longline, join(map(copy(rows), 'v:val[1:]'), ''))
+    call feedkeys('j', 'xt')
+    call assert_equal(2, popup_getpos(popup).firstline)
+    call feedkeys('q', 'xt')
+    call setline(5, 'first change')
+    NERDTreeClose
+    normal! gg
+    call feedkeys(' vD', 'xt')
     diffupdate
     call assert_match('F 1/4  Δ 0/2', gitreview#Progress())
     for side in [1, 2]
@@ -106,10 +157,20 @@ try
     bwipeout hunks.txt
     call feedkeys(' vD', 'xt')
     call assert_equal('row', winlayout()[0])
-    call feedkeys('q vd', 'xt')
+    call feedkeys(' f', 'xt')
+    call assert_equal('nerdtree', &ft)
+    call CheckSidebarWidths()
+    call feedkeys(' vv', 'xt')
+    call assert_equal('fugitive', &ft)
+    call CheckSidebarWidths()
+    call feedkeys(' f', 'xt')
+    call CheckSidebarWidths()
+    call feedkeys('q', 'xt')
+    call assert_true(abs(winwidth(1) - winwidth(2)) <= 1)
+    call feedkeys('q vD|', 'xt')
     call assert_equal('col', winlayout()[0])
     let pair = gettabinfo(tabpagenr())[0].windows
-    call feedkeys(' vd vD vD', 'xt')
+    call feedkeys('|', 'xt')
     call assert_equal('row', winlayout()[0])
     call assert_equal(pair, gettabinfo(tabpagenr())[0].windows)
     call feedkeys('q', 'xt')
@@ -122,41 +183,48 @@ try
     call feedkeys(' vv', 'xt')
     call assert_true(search('^? Survivalcraft.Client/', 'w') > 0)
     call assert_equal('? ' .. longfile, getline('.'))
-    call assert_equal(46, winwidth(0))
-    let headings = ['▾ Survivalcraft.Client/', '  ▾ Network/Handling/Presentation/']
-    call assert_equal(headings, Titles(line('.')))
-    let selectedFile = line('.')
-    doautocmd ReviewSidebar CursorMoved
-    call assert_equal([], Titles(selectedFile))
-    call assert_equal(2, len(prop_list(selectedFile - 1, {'types': ['ReviewAboveSelection']})))
-    normal! j
-    doautocmd ReviewSidebar CursorMoved
-    call assert_equal(headings, Titles(selectedFile))
-    call assert_equal([], prop_list(selectedFile - 1, {'types': ['ReviewAboveSelection']}))
-    call cursor(selectedFile, 1)
+    call assert_equal(44, winwidth(0))
+    call assert_equal([], PathHints(line('.')))
     let pattern = filter(getmatches(), 'v:val.group ==# "Conceal"')[0].pattern
     call assert_equal(longdir .. '/', matchstr(getline('.'), pattern))
     call assert_equal('src/', matchstr('M src/edited.txt', pattern))
     call assert_equal('', matchstr('+ ' .. longfile, pattern))
+    call assert_equal('src/old.txt -> ', matchstr('R src/old.txt -> new.txt', pattern))
+    call assert_equal('old.txt -> src/', matchstr('R old.txt -> src/new.txt', pattern))
     call feedkeys('s', 'xt')
     call assert_true(search('^A Survivalcraft.Client/', 'w') > 0)
-    call assert_equal(headings, Titles(line('.')))
+    call assert_equal([], PathHints(line('.')))
+    call feedkeys("\<CR>", 'xt')
+    call assert_true(&diff)
+    call assert_notequal(winnr(), winnr('h'))
+    call feedkeys(' vve', 'xt')
+    call assert_equal(longfile, expand('%:.'))
+    call assert_false(&diff)
+    call feedkeys(' vv', 'xt')
     call assert_equal([longfile], systemlist('git diff --cached --name-only -- Survivalcraft.Client'))
     call feedkeys('u', 'xt')
     call assert_true(search('^? Survivalcraft.Client/', 'w') > 0)
-    call assert_equal(headings, Titles(line('.')))
+    call assert_equal([], PathHints(line('.')))
     call assert_equal([], systemlist('git diff --cached --name-only -- Survivalcraft.Client'))
-    call assert_equal(['  '], map(prop_list(line('.'), {'types': ['ReviewIndent']}), 'v:val.text'))
     call assert_true(search('^M src/edited.txt$', 'w') > 0)
-    call assert_equal(['▾ src/'], Titles(line('.')))
+    call assert_equal([], PathHints(line('.')))
     call feedkeys('=', 'xt')
     call assert_true(search('^@@ ', 'nw') > 0)
-    call assert_equal(['▾ src/'], Titles(line('.')))
+    call assert_equal([], PathHints(line('.')))
+    call assert_true(search('^+edited$', 'w') > 0)
+    call feedkeys("\<CR>", 'xt')
+    call assert_true(&diff)
+    call feedkeys(' vve', 'xt')
+    call assert_false(&diff)
+    call assert_equal('edited.txt', expand('%:t'))
+    call assert_equal(2, line('.'))
+    call feedkeys(' vv', 'xt')
+    call assert_true(search('^M src/edited.txt$', 'w') > 0)
     call feedkeys('=', 'xt')
     call assert_true(search('^D src/gone.txt$', 'w') > 0)
-    call assert_equal([], Titles(line('.')))
+    call assert_equal([], PathHints(line('.')))
     call assert_true(search('^R src/old.txt', 'w') > 0)
-    call assert_equal(['▾ src/'], Titles(line('.')))
+    call assert_equal([], PathHints(line('.')))
     call assert_true(search('^? Survivalcraft.Client/', 'w') > 0)
     for key in ['dh', 'dv', 'ds', 'dd']
         call assert_false(empty(maparg(key, 'n')))
@@ -170,6 +238,36 @@ try
     silent edit clean.txt
     execute 'bwipeout' bufnr(longfile)
     call delete(longfile)
+    " 同一路径跨区只计一次。同名文件只补到能区分的那一级目录。
+    call mkdir('client/shared', 'p')
+    call mkdir('server/shared', 'p')
+    call writefile(['base'], 'client/shared/info.txt')
+    call system('git add -- client/shared/info.txt')
+    call writefile(['edit'], 'client/shared/info.txt')
+    call feedkeys(' vv', 'xt')
+    for flag in ['M', 'A']
+        call assert_true(search('^' .. flag .. ' client/shared/info.txt$', 'w') > 0)
+        call assert_equal([], PathHints(line('.')))
+    endfor
+    call writefile(['root'], 'info.txt')
+    call writefile(['other'], 'server/shared/info.txt')
+    silent edit
+    for [path, hint] in [['info.txt', '.'], ['client/shared/info.txt', 'client/shared'], ['server/shared/info.txt', 'server/shared']]
+        call assert_true(search('^[?MA] ' .. path .. '$', 'w') > 0)
+        call assert_equal(['  [' .. hint .. ']'], PathHints(line('.')))
+    endfor
+    call feedkeys('s', 'xt')
+    call assert_true(search('^A server/shared/info.txt$', 'w') > 0)
+    call assert_equal(['  [server/shared]'], PathHints(line('.')))
+    call system('git restore --staged -- server/shared/info.txt client/shared/info.txt')
+    call delete('info.txt')
+    call delete('server/shared/info.txt')
+    silent edit
+    call assert_true(search('^? client/shared/info.txt$', 'w') > 0)
+    call assert_equal([], PathHints(line('.')))
+    call feedkeys('q', 'xt')
+    call delete('client/shared/info.txt')
+
     Startify
     call airline#update_statusline()
     call assert_match('startify.*%#airline_c#', airline#statusline(1))
@@ -255,7 +353,7 @@ try
     call feedkeys(' vv', 'xt')
     call assert_equal(sidebar, win_getid())
     call assert_equal(selected, line('.'))
-    call feedkeys(' vD', 'xt')
+    call feedkeys("\<CR>", 'xt')
     call assert_equal('edited.txt', expand('%:t'))
     call feedkeys('J', 'xt')
     call assert_equal('gone.txt', expand('%:t'))
@@ -298,7 +396,7 @@ try
     call assert_false(&diff)
     call feedkeys(' vv', 'xt')
     call assert_true(search('^M src/edited.txt$', 'w') > 0)
-    call feedkeys(' vd vq', 'xt')
+    call feedkeys(' vD vq', 'xt')
     call assert_equal(2, winnr('$'))
     call assert_true(&diff)
     call feedkeys(' vq', 'xt')
@@ -315,7 +413,7 @@ try
     call assert_equal(manual, gettabinfo(tabpagenr())[0].windows)
     split src/新\ name.txt
     diffoff
-    call feedkeys(' vd', 'xt')
+    call feedkeys(' vD', 'xt')
     call assert_equal(3, winnr('$'))
     close
     for id in manual
@@ -330,7 +428,7 @@ try
     silent edit clean.txt
     call writefile(0z000102, 'src/middle.bin')
     let origin = win_getid()
-    call feedkeys(' vd', 'xt')
+    call feedkeys(' vD', 'xt')
     call assert_equal(1, winnr('$'))
     call feedkeys(' vK', 'xt')
     call assert_equal('新 name.txt', expand('%:t'))
@@ -341,7 +439,7 @@ try
     call assert_equal('added.txt', expand('%:t'))
     call assert_false(&diff)
     call assert_equal(1, winnr('$'))
-    call feedkeys(' vd', 'xt')
+    call feedkeys(' vD', 'xt')
     call CheckDiff('added.txt', [''])
     call feedkeys(' vJ', 'xt')
     call CheckDiff('edited.txt', ['original'])
@@ -491,7 +589,7 @@ if $CASE == 'split' | split clean.txt | endif
 call feedkeys(' vv', 'xt')
 call assert_equal('fugitive', &ft)
 call assert_true(search('^M src/edited.txt$', 'w') > 0)
-call feedkeys("\<CR>", 'xt')
+call feedkeys('e', 'xt')
 call assert_equal('edited.txt', expand('%:t'))
 if $CASE == 'finished'
     let done = term_start(['true'], {'hidden': 1})

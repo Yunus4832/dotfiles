@@ -945,6 +945,8 @@ nmap <leader>;d :GitDiff<CR>
 
 # gitgutter 配置
 if g:my_git_extension_enable
+    g:gitgutter_preview_win_floating = 1
+    g:gitgutter_close_preview_on_escape = 1
     # gitgutter 状态颜色设置
     g:gitgutter_sign_added = '▋'
     g:gitgutter_sign_modified = '▋'
@@ -1036,8 +1038,8 @@ nmap <leader>;a :call OpenGitBlame()<CR>
 # 版本控制
 if g:my_git_extension_enable
     # 比较当前文件，或按路径循环查看变更
-    nnoremap <silent> <leader>vd <Cmd>call gitreview#Open()<CR>
-    nnoremap <silent> <leader>vD <Cmd>call gitreview#Open('', v:true)<CR>
+    nnoremap <silent> <leader>vd <Cmd>call gitreview#Preview()<CR>
+    nnoremap <silent> <leader>vD <Cmd>call gitreview#Open()<CR>
     nmap <leader>vj <Plug>(GitGutterNextHunk)
     nmap <leader>vk <Plug>(GitGutterPrevHunk)
     nnoremap <silent> <leader>vJ <Cmd>call gitreview#Move(1)<CR>

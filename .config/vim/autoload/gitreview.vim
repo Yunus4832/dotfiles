@@ -257,15 +257,133 @@ def Review(file: string, step: number, vertical: bool)
     OpenPath(path, changes.files[path], compare, vertical)
 enddef
 
-export def Open(file: string = '', vertical: bool = false)
-    if &diff
-        Layout(DiffWindows(), vertical)
-    elseif CanReview()
-        if get(b:, 'fugitive_type', '') ==# 'index'
-            execute vertical ? 'normal dv' : 'normal dh'
-        else
-            Review(file, 0, vertical)
+# Git 状态变化时 NERDTree 仍会临时切窗，不能依赖浮窗的 moved: 'any'。
+def HidePreview(moved: bool = false)
+    if exists('w:hunkPreview') && (!moved || w:hunkPreview.pos != getpos('.'))
+        popup_close(w:hunkPreview.id)
+        unlet w:hunkPreview
+    endif
+enddef
+
+# popup 的 firstline 只能按逻辑行滚动，超长行先按显示列拆开，续行保留差异标记。
+def WrapPreview(id: number, width: number)
+    var lines = getbufline(winbufnr(id), 1, '$')
+    var rows: list<string> = []
+    for text in lines
+        if strdisplaywidth(text) <= width
+            add(rows, text)
+            continue
         endif
+        var mark = text =~# '^[+-]' ? text[0] : ' '
+        var row = ''
+        var col = 0
+        for ch in split(text, '\zs')
+            if col > 1 && col + strdisplaywidth(ch, col) > width
+                add(rows, row)
+                row = mark
+                col = 1
+            endif
+            row ..= ch
+            col += strdisplaywidth(ch, col)
+        endfor
+        add(rows, row)
+    endfor
+    if len(rows) > len(lines)
+        # GitGutter 的行内高亮坐标基于原始行，折行后只保留 diff 语法着色。
+        clearmatches(id)
+        popup_settext(id, rows)
+    endif
+enddef
+
+def PreviewKey(id: number, key: string): bool
+    if index(["\<Esc>", "\<CR>", "q"], key) >= 0
+        HidePreview()
+    elseif index(["j", "k", "\<PageDown>", "\<PageUp>"], key) >= 0
+        var view = popup_getpos(id)
+        var step = key ==# 'j' || key ==# 'k' ? 1 : max([1, view.lastline - view.firstline])
+        var target = view.firstline + (key ==# 'j' || key ==# "\<PageDown>" ? step : -step)
+        var total = getbufinfo(winbufnr(id))[0].linecount
+        if target < view.firstline || view.lastline < total
+            popup_setoptions(id, {firstline: max([1, min([total, target])])})
+        endif
+    else
+        return false
+    endif
+    return true
+enddef
+
+augroup GitHunkPreview
+    autocmd!
+    autocmd CursorMoved * HidePreview(true)
+    autocmd BufLeave,WinLeave,InsertEnter,TextChanged * HidePreview()
+augroup END
+
+# GitGutter 同步计算当前缓冲区与索引的差异，不改变正文或焦点。
+export def Preview()
+    if &buftype != '' || !exists(':GitGutterPreviewHunk')
+        return
+    endif
+    var popups = popup_list()
+    if exists('w:hunkPreview') && index(popups, w:hunkPreview.id) >= 0
+        HidePreview()
+        return
+    endif
+    var row = win_screenpos(0)[0] + winline() - 1
+    var above = winline() > winheight(0) / 2
+    var saved = g:gitgutter_floating_window_options
+    try
+        g:gitgutter_floating_window_options = {
+            line: row + (above ? -1 : 1), col: win_screenpos(0)[1],
+            pos: above ? 'botleft' : 'topleft',
+            border: [], padding: [0, 1, 0, 1],
+            maxwidth: max([1, winwidth(0) - 5]),
+            maxheight: max([1, min([14, winheight(0) / 2 - 2])])
+        }
+        GitGutterPreviewHunk
+        for id in popup_list()
+            if index(popups, id) < 0 && getwinvar(id, '&filetype') ==# 'diff'
+                w:hunkPreview = {id: id, pos: getpos('.')}
+                popup_setoptions(id, {filter: PreviewKey})
+                WrapPreview(id, max([2, g:gitgutter_floating_window_options.maxwidth - 1]))
+                setwinvar(id, '&wrap', true)
+                break
+            endif
+        endfor
+    finally
+        g:gitgutter_floating_window_options = saved
+    endtry
+enddef
+
+export def Open(file: string = '')
+    if &diff || !CanReview()
+        return
+    endif
+    if get(b:, 'fugitive_type', '') ==# 'index'
+        normal dv
+    else
+        Review(file, 0, true)
+    endif
+enddef
+
+# 只在文件和内联补丁上改 Enter/e，保留分支、提交等行的原生行为。
+export def SidebarKey(edit: bool): string
+    var row = search('^[^ @+-]', 'bncW')
+    if empty(getline('.')) || getline(row) !~# '^[A-Z?] '
+        return edit ? 'e' : "\<Plug>fugitive:\<CR>"
+    endif
+    return edit ? "\<Cmd>call gitreview#Edit()\<CR>" : "\<Cmd>call gitreview#Open()\<CR>"
+enddef
+
+export def Edit()
+    if !CanReview()
+        return
+    endif
+    execute "normal \<Plug>fugitive:\<CR>"
+    # 在索引或删除行上，原生跳转可能打开 Git 对象，转回工作区文件。
+    if bufname() =~# '^fugitive:' && get(b:, 'fugitive_type', '') ==# 'blob'
+        var lnum = line('.')
+        execute 'silent keepalt hide buffer' bufadd(fugitive#Real(bufname()))
+        cursor(lnum, 1)
     endif
 enddef
 
@@ -276,7 +394,8 @@ export def Move(step: number)
     # 从编辑区跳文件不改变布局。只有在比较或操作 Git 栏时才按侧栏导航。
     var inReview = &diff || get(b:, 'fugitive_type', '') ==# 'index'
     var sidebar = inReview ? Sidebar(g:FugitiveGitDir()) : 0
-    var vertical = inReview && IsVertical(DiffWindows())
+    var panes = DiffWindows()
+    var vertical = empty(panes) || IsVertical(panes)
     if sidebar == 0 || !win_gotoid(sidebar)
         Review('', step, vertical)
         return

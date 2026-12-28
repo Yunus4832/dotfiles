@@ -48,7 +48,7 @@ def! g:ReviewStatus(builder: any, context: dict<any>): number
         setwinvar(w, '&statusline', edge .. '%#airline_c# Files %= gd 过滤  d 比较  ? 帮助 ')
         return -1
     elseif getbufvar(context.bufnr, 'fugitive_type', '') ==# 'index'
-        setwinvar(w, '&statusline', edge .. '%#airline_c# Git %= = 展开  Space vJ/vK 切换 ')
+        setwinvar(w, '&statusline', edge .. '%#airline_c# Git %= Enter 比较  e 编辑  = 展开 ')
         return -1
     endif
     var beside = BesideSidebar(w)

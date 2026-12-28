@@ -10,6 +10,8 @@ g:NERDTreeIgnore = ['\.o$[[file]]', '\.class$[[file]]']
 g:NERDTreeDirArrowExpandable = ' '
 g:NERDTreeDirArrowCollapsible = ' '
 g:NERDTreeGitStatusUseNerdFonts = 1
+# 禁用 vim-devicons 在 CursorHold 时的全树重绘，Git 标记仍由 nerdtree-git-plugin 按需刷新。
+g:NERDTreeUpdateOnCursorHold = 0
 
 # 只让 Fugitive 列出未跟踪目录中的文件，保留用户自定义的 Git 命令。
 if !exists('g:fugitive_git_executable')
@@ -75,107 +77,83 @@ def HideTree()
     endif
 enddef
 
+# Fugitive 在暂存或刷新时重新创建局部映射。
+def GitKeys()
+    nnoremap <buffer> <silent> q <Cmd>close<CR>
+    nnoremap <buffer> <silent> <expr> <CR> gitreview#SidebarKey(v:false)
+    nnoremap <buffer> <silent> <expr> e gitreview#SidebarKey(v:true)
+enddef
+
 def SetupIndex()
     if get(b:, 'fugitive_type', '') ==# 'index'
         setlocal nobuflisted signcolumn=no foldcolumn=1
         HideTree()
         if get(w:, 'gitReviewSidebar', false)
-            GroupFiles()
+            FormatFiles()
+            GitKeys()
         endif
     endif
 enddef
 
-# 目录仅作为虚拟行显示。Fugitive 仍然使用原始行号和完整路径处理暂存、补丁和 Diff。
-def DirectoryTitle(lnum: number, title: string)
-    prop_add(lnum, 0, {type: 'ReviewDirectory', text: title, text_align: 'above'})
-enddef
-
-# CursorLine 会同时覆盖文件和附着在它上面的虚拟行。选中时把标题
-# 临时挂在前一行下方，移动光标后还原，屏幕上的标题位置保持不变。
-def ShiftTitles(lnum: number, selected: bool)
-    if lnum <= 1 || lnum > line('$')
-        return
-    endif
-    var source = selected ? lnum : lnum - 1
-    var kind = selected ? 'ReviewDirectory' : 'ReviewAboveSelection'
-    var titles = prop_list(source, {types: [kind]})
-    if empty(titles)
-        return
-    endif
-    prop_remove({type: kind, all: true}, source)
-    for title in reverse(titles)
-        if selected
-            prop_add(lnum - 1, 0, {type: 'ReviewAboveSelection', text: title.text, text_align: 'below'})
-        else
-            DirectoryTitle(lnum, title.text)
-        endif
-    endfor
-enddef
-
-def SelectFile()
-    Cursor(true)
-    var current = line('.')
-    var last = get(b:, 'reviewSelected', 0)
-    if current != last && get(w:, 'gitReviewSidebar', false)
-        ShiftTitles(last, false)
-        ShiftTitles(current, true)
-        b:reviewSelected = current
-    endif
-enddef
-
-def GroupFiles(): number
-    if empty(prop_type_get('ReviewDirectory', {bufnr: bufnr()}))
-        prop_type_add('ReviewDirectory', {bufnr: bufnr(), highlight: 'Directory'})
-        prop_type_add('ReviewAboveSelection', {bufnr: bufnr(), highlight: 'Directory'})
-        prop_type_add('ReviewIndent', {bufnr: bufnr()})
+# 按完整路径去重，避免同一文件的暂存和未暂存记录互相误判。
+def FormatFiles(): number
+    if empty(prop_type_get('ReviewPath', {bufnr: bufnr()}))
+        prop_type_add('ReviewPath', {bufnr: bufnr(), highlight: 'Comment'})
     else
-        prop_remove({types: ['ReviewDirectory', 'ReviewAboveSelection', 'ReviewIndent'], all: true})
+        prop_remove({type: 'ReviewPath', all: true})
     endif
-    b:reviewSelected = 0
     t:reviewFiles = {}
-    var width = g:NERDTreeWinSize
-    var limit = min([52, &columns / 3])
-    var previous = ''
-    var project = ''
+    var rows: dict<string> = {}
+    var counts: dict<number> = {}
     for lnum in range(1, line('$'))
         var entry = getline(lnum)
-        if empty(entry) || entry =~# '^\%(Untracked\|Unstaged\|Staged\) ('
-            previous = ''
-            project = ''
-        endif
-        if entry !~# '^[A-Z?] '
+        if entry !~# '^[A-Z?] ' || entry =~# '/$'
             continue
         endif
-        # 重命名按目标目录分组。未展开的未跟踪目录保留末尾斜杠。
         var path = entry =~# '^[RC] ' ? substitute(entry, '^.* -> ', '', '') : entry[2 :]
-        var name = substitute(path, '/$', '', '')
-        var full = b:fugitive_status.work_tree .. '/' .. name
-        if path !~# '/$' && !has_key(t:reviewFiles, full)
+        rows[lnum] = path
+        var full = b:fugitive_status.work_tree .. '/' .. path
+        if !has_key(t:reviewFiles, full)
             t:reviewFiles[full] = len(t:reviewFiles) + 1
+            var suffix = ''
+            for part in reverse(split(path, '/'))
+                suffix = empty(suffix) ? part : part .. '/' .. suffix
+                counts[suffix] = get(counts, suffix, 0) + 1
+            endfor
         endif
-        var dir = fnamemodify(name, ':h')
-        var indent = dir ==# '.' ? '' : (dir =~# '/' ? '  ' : ' ')
-        if !empty(indent)
-            prop_add(lnum, 2, {type: 'ReviewIndent', text: indent})
+    endfor
+
+    # 仅同名时补最短可区分的父目录，不改 Fugitive 读取的原始行。
+    var width = g:NERDTreeWinSize
+    var limit = min([52, &columns / 3])
+    for [lnum, path] in items(rows)
+        var parts = split(path, '/')
+        var name = remove(parts, -1)
+        if counts[name] > 1
+            var suffix = name
+            while !empty(parts) && counts[suffix] > 1
+                suffix = remove(parts, -1) .. '/' .. suffix
+            endwhile
+            var hint = '  [' .. fnamemodify(suffix, ':h') .. ']'
+            prop_add(str2nr(lnum), 0, {type: 'ReviewPath', text: hint})
+            name ..= hint
         endif
-        if width < limit
-            var cells = strdisplaywidth(fnamemodify(name, ':t')) + len(indent) + 3
-            width = max([width, min([limit, cells])])
-        endif
-        if dir ==# previous
-            continue
-        endif
-        var root = split(dir, '/')[0]
-        if root !=# project || dir ==# root
-            DirectoryTitle(lnum, '▾ ' .. root .. '/')
-        endif
-        if dir !=# root
-            DirectoryTitle(lnum, '  ▾ ' .. strpart(dir, strlen(root) + 1) .. '/')
-        endif
-        previous = dir
-        project = root
+        width = max([width, min([limit, strdisplaywidth(name) + 3])])
     endfor
     return width
+enddef
+
+# 只移动左右 Diff 之间的分隔线，保留侧栏宽度和其他分栏的尺寸。
+def BalanceDiff()
+    var panes = filter(gettabinfo(tabpagenr())[0].windows, (_, id) => getwinvar(id, '&diff'))
+    if len(panes) != 2
+        return
+    endif
+    var [left, right] = mapnew(panes, (_, id) => getwininfo(id)[0])
+    if left.winrow == right.winrow && left.height == right.height
+            && left.wincol + left.width + 1 == right.wincol
+        win_move_separator(left.winid, (right.width - left.width) / 2)
+    endif
 enddef
 
 def ShowGit()
@@ -197,13 +175,14 @@ def ShowGit()
     # 切换仓库时先收起旧侧栏，同仓库已在上方直接聚焦。
     HideGit()
     botright vertical Git
-    execute 'vertical resize' GroupFiles()
+    execute 'vertical resize' FormatFiles()
     setlocal nowrap conceallevel=3 concealcursor=nc
-    matchadd('Conceal', '\C^[A-Z?] \zs.*/\ze[^/]\+/*$')
+    matchadd('Conceal', '\C^\%([RC] \zs.* -> \%(.*/\)\?\|[A-Z?] \zs.*/\)\ze[^/]\+/*$')
     normal! 0
     setlocal winfixwidth nocursorcolumn cursorline nonumber norelativenumber
     w:gitReviewSidebar = true
-    nnoremap <buffer> <silent> q <Cmd>close<CR>
+    BalanceDiff()
+    GitKeys()
 enddef
 
 # 在 Vim 判断是否退出前收起最后一个辅助窗口，保留 :q 的修改检查和标签页行为。
@@ -240,11 +219,11 @@ enddef
 augroup ReviewSidebar
     autocmd!
     autocmd QuitPre * CloseLastSidebar()
-    autocmd BufWinEnter NERD_tree_tab_* HideGit()
+    autocmd BufWinEnter NERD_tree_tab_* HideGit() | BalanceDiff()
     autocmd User FugitiveIndex SetupIndex()
     autocmd FileType nerdtree setlocal nobuflisted signcolumn=no
     autocmd FileType nerdtree,fugitive Focus(true)
-    autocmd CursorMoved fugitive://* if GitPanel() | SelectFile() | endif
+    autocmd CursorMoved fugitive://* if GitPanel() | Cursor(true) | endif
     autocmd WinEnter,BufEnter * Focus(true)
     autocmd WinLeave,BufLeave * Focus(false)
     autocmd CmdlineEnter,VimSuspend,ExitPre,VimLeavePre * Cursor(false)
