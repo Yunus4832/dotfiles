@@ -57,6 +57,8 @@ cctl restore vlc
 
 这些还原项使用 pacman。组合项会逐个检查软件包，全部满足后才写入一份本机记录。中途失败后可直接重试，已安装的包会跳过。
 
+`cctl restore sqlmux` 通过 paru 安装 `sqlmux-bin`，已安装时只登记本机记录。连接信息、密码和查询历史由各设备自行管理。
+
 ## Arch Linux 部分还原
 
 基础清单包含 .NET SDK、OpenJDK 21、Clang 和 CMake。Rider、Android SDK、NDK、模拟器及 .NET Android 工作负载按需单独安装。还原只补齐缺失的依赖，不锁定版本，也不会卸载清单外的软件。

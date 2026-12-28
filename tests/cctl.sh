@@ -152,6 +152,12 @@ touch "$DB.flat-error"
 reject ./bin/cctl audit --flatpak --system -q
 reject ./bin/cctl audit
 rm "$DB.flat-error"
+./bin/cctl restore sqlmux
+./bin/cctl restore sqlmux
+grep -Fxq "pacman|aur|sqlmux-bin" "$state/sqlmux"
+[[ $(grep -Fxc sqlmux-bin "$DB.calls") == 1 ]]
+./bin/cctl audit --pacman -q > "$tmp/after-sqlmux"
+[[ $(grep -Fxc sqlmux-bin "$tmp/after-sqlmux") == 0 ]]
 echo 'pacman|invalid|bad' > "$state/bad"
 reject ./bin/cctl audit --pacman -q
 echo 'cctl tests passed'
