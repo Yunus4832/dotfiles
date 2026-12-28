@@ -8,7 +8,14 @@ export CONFIG="$HOME/.config"
 ZSH_THEME="half-life"
 
 # plugins
-plugins=(git)
+plugins=(
+    git
+    fzf
+    sudo
+    extract
+    copypath
+    colored-man-pages
+)
 
 # disable annoying auto update
 export DISABLE_AUTO_UPDATE="true"
@@ -43,6 +50,15 @@ if [ -d $TOOLS_DIR ]; then
            fi
        fi
     done
+fi
+
+# Shell completions
+if command -v cctl >/dev/null; then
+    source <(cctl cmp zsh)
+fi
+
+if command -v sctl >/dev/null; then
+    source <(sctl cmp zsh)
 fi
 
 # tmux shows the SSH host in its client status line.
