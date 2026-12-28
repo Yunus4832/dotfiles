@@ -474,16 +474,12 @@ endfunction
 " Custom Command 自定义命令
 "=====================================================================
 
-" 查看编辑前的改动
-command! DiffOrig vert new | set bt=nofile | r ++edit # | 0d_ | diffthis | wincmd p | diffthis
+source <sfile>:h/config/diff.vim
 
 " 将变更保存到补丁
 command! -nargs=? -complete=file DiffToPatch silent call DiffToPatch(0, <q-args>)
 command! -nargs=? -complete=file DiffToPatchAppend silent call DiffToPatch(1, <q-args>)
 command! -nargs=1 -complete=file DiffFileToPatch call DiffFileToPatch(<q-args>)
-
-" 分割窗口比较当前文件 Diff 的命令
-command! -nargs=1 -complete=file Vds exec 'vertical diffsplit ' . <q-args>
 
 " 设置终端的默认背景色
 command! -bang Black call Black(<bang>0)

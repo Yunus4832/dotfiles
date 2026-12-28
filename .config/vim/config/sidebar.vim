@@ -132,6 +132,7 @@ def GroupFiles(): number
         prop_remove({types: ['ReviewDirectory', 'ReviewAboveSelection', 'ReviewIndent'], all: true})
     endif
     b:reviewSelected = 0
+    t:reviewFiles = {}
     var width = g:NERDTreeWinSize
     var limit = min([52, &columns / 3])
     var previous = ''
@@ -148,6 +149,10 @@ def GroupFiles(): number
         # 重命名按目标目录分组。未展开的未跟踪目录保留末尾斜杠。
         var path = entry =~# '^[RC] ' ? substitute(entry, '^.* -> ', '', '') : entry[2 :]
         var name = substitute(path, '/$', '', '')
+        var full = b:fugitive_status.work_tree .. '/' .. name
+        if path !~# '/$' && !has_key(t:reviewFiles, full)
+            t:reviewFiles[full] = len(t:reviewFiles) + 1
+        endif
         var dir = fnamemodify(name, ':h')
         var indent = dir ==# '.' ? '' : (dir =~# '/' ? '  ' : ' ')
         if !empty(indent)
@@ -249,4 +254,5 @@ augroup END
 nnoremap <silent> <leader>f <ScriptCmd>ShowTree()<CR>
 if g:my_git_extension_enable
     nnoremap <silent> <leader>vv <ScriptCmd>ShowGit()<CR>
+    nnoremap <silent> <leader>vq <ScriptCmd>HideGit()<CR>
 endif

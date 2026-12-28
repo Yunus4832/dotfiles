@@ -999,22 +999,6 @@ if g:my_git_extension_enable
         exe "Git push"
     enddef
 
-    # 下一个修改的代码
-    def! g:NextHunk()
-        if g:NotGitRepo()
-            return
-        endif
-        exe "GitGutterNextHunk"
-    enddef
-
-    # 上一个修改的代码
-    def! g:PrevHunk()
-        if g:NotGitRepo()
-            return
-        endif
-        exe "GitGutterPrevHunk"
-    enddef
-
     # 撤销修改的代码
     def! g:UndoHunk()
         if g:NotGitRepo()
@@ -1053,16 +1037,16 @@ nmap <leader>;a :call OpenGitBlame()<CR>
 if g:my_git_extension_enable
     # 比较当前文件，或按路径循环查看变更
     nnoremap <silent> <leader>vd <Cmd>call gitreview#Open()<CR>
-    nnoremap <silent> <leader>vD <Cmd>call gitreview#ToggleLayout()<CR>
-    nnoremap <silent> <leader>vq <Cmd>call gitreview#Close()<CR>
-    nnoremap <silent> <leader>vk <Cmd>call gitreview#Move(-1)<CR>
-    nnoremap <silent> <leader>vj <Cmd>call gitreview#Move(1)<CR>
+    nnoremap <silent> <leader>vD <Cmd>call gitreview#Open('', v:true)<CR>
+    nmap <leader>vj <Plug>(GitGutterNextHunk)
+    nmap <leader>vk <Plug>(GitGutterPrevHunk)
+    nnoremap <silent> <leader>vJ <Cmd>call gitreview#Move(1)<CR>
+    nnoremap <silent> <leader>vK <Cmd>call gitreview#Move(-1)<CR>
+    # diff 是窗口选项。同一个缓冲区在普通窗口中仍使用原按键。
+    nnoremap <expr> J &diff ? "\<Cmd>call gitreview#Move(1)\<CR>" : 'J'
+    nnoremap <expr> K &diff ? "\<Cmd>call gitreview#Move(-1)\<CR>" : (g:my_coc_enable ? "\<Cmd>call ShowDocumentation()\<CR>" : 'K')
     # 回滚当前行的修改
     nmap <leader>vr :call UndoHunk()<CR>
-    # 跳转到上一个修改的地方
-    nmap <leader>vp :call PrevHunk()<CR>
-    # 跳转到下一个修改的地方
-    nmap <leader>vn :call NextHunk()<CR>
     # 从远端拉取代码
     nmap <leader>vu :call PullCode()<CR>
     # 推送代码到远端
@@ -1079,21 +1063,7 @@ endif
 # Diff and Patch 差异比较与补丁
 #=====================================================================
 
-# 查看编辑前的改动
-def DiffOrig()
-    const path = expand('%:p')
-    if empty(path) || !filereadable(path)
-        echoerr 'DiffOrig: current file is unavailable'
-        return
-    endif
-    vertical new
-    setlocal buftype=nofile
-    execute 'read ++edit ' .. fnameescape(path)
-    :0delete _
-    diffthis
-    wincmd p
-    diffthis
-enddef
+source <sfile>:h/config/diff.vim
 
 # 将变更保存到补丁
 def! g:DiffToPatch(append: number, patchfile: string)
@@ -1156,15 +1126,10 @@ def! g:DiffFileToPatch(otherfile: string)
     endtry
 enddef
 
-command! DiffOrig DiffOrig()
-
 # 将变更保存到补丁
 command! -nargs=? -complete=file DiffToPatch silent call g:DiffToPatch(0, <q-args>)
 command! -nargs=? -complete=file DiffToPatchAppend silent call g:DiffToPatch(1, <q-args>)
 command! -nargs=1 -complete=file DiffFileToPatch call g:DiffFileToPatch(<q-args>)
-
-# 分割窗口比较当前文件 Diff 的命令
-command! -nargs=1 -complete=file Vds exec 'vertical diffsplit ' .. <q-args>
 
 #=====================================================================
 # CoC 语言服务
@@ -1226,7 +1191,9 @@ if g:my_coc_enable
     nmap <silent> gi <Plug>(coc-inplementation)
     # 跳转到文档
     nmap <silent> gh :call ShowDocumentation()<CR>
-    nmap <silent> K :call ShowDocumentation()<CR>
+    if !g:my_git_extension_enable
+        nmap <silent> K :call ShowDocumentation()<CR>
+    endif
 endif
 
 #=====================================================================

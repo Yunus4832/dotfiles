@@ -15,6 +15,7 @@ cd "$tmp/sample repo"
 git init -q
 git config status.showUntrackedFiles normal
 echo clean > clean.txt
+seq 40 > hunks.txt
 echo original > src/edited.txt
 echo before > src/old.txt
 echo removed > src/gone.txt
@@ -62,12 +63,56 @@ function! CheckDiff(file, lines)
 endfunction
 try
     call assert_equal({}, gitreview#Changes($REVIEW_TEST))
+    silent edit hunks.txt
+    call assert_equal('', maparg(' vn', 'n'))
+    call assert_equal('', maparg(' vp', 'n'))
+    call setline(5, 'first change')
+    call setline(30, 'second change')
+    silent write
+    call feedkeys(' vd', 'xt')
+    diffupdate
+    call assert_match('F 1/4  Δ 0/2', gitreview#Progress())
+    for side in [1, 2]
+        normal! gg
+        call feedkeys(' vj', 'xt')
+        call assert_equal(5, line('.'))
+        call assert_match('F 1/4  Δ 1/2', gitreview#Progress())
+        call feedkeys('j', 'xt')
+        call assert_equal(30, line('.'))
+        call assert_match('Δ 2/2', gitreview#Progress())
+        call feedkeys('k', 'xt')
+        call assert_equal(5, line('.'))
+        normal! G
+        call feedkeys(' vk', 'xt')
+        call assert_equal(30, line('.'))
+        wincmd p
+    endfor
+    call setline(15, 'extra change')
+    diffupdate
+    call assert_match('Δ 3/3', gitreview#Progress())
+    call feedkeys('q', 'xt')
+    call assert_equal('', gitreview#Progress())
+    normal! gg
+    call feedkeys('qzjkq', 'xt')
+    call assert_equal('jk', @z)
+    call assert_equal('', reg_recording())
+    call feedkeys('J2|', 'xt')
+    call assert_equal('1 2', getline(1))
+    call assert_equal(2, col('.'))
+    silent undo
+    call setline(1, range(1, 40))
+    silent write
     silent edit src/edited.txt
-    call feedkeys(' vD vd', 'xt')
+    bwipeout hunks.txt
+    call feedkeys(' vD', 'xt')
     call assert_equal('row', winlayout()[0])
-    call feedkeys(' vq vD vd', 'xt')
+    call feedkeys('q vd', 'xt')
     call assert_equal('col', winlayout()[0])
-    call feedkeys(' vq', 'xt')
+    let pair = gettabinfo(tabpagenr())[0].windows
+    call feedkeys(' vd vD vD', 'xt')
+    call assert_equal('row', winlayout()[0])
+    call assert_equal(pair, gettabinfo(tabpagenr())[0].windows)
+    call feedkeys('q', 'xt')
     silent edit clean.txt
     bwipeout src/edited.txt
     let longdir = 'Survivalcraft.Client/Network/Handling/Presentation'
@@ -118,10 +163,10 @@ try
         call assert_notmatch('gitreview#', maparg(key, 'n'))
     endfor
     normal! k
-    call feedkeys(' vj', 'xt')
-    call assert_false(&diff)
+    call feedkeys(' vJ', 'xt')
+    call CheckDiff(fnamemodify(longfile, ':t'), [''])
     call assert_equal(longfile, expand('%:.'))
-    call feedkeys(' vvq', 'xt')
+    call feedkeys('q vvq', 'xt')
     silent edit clean.txt
     execute 'bwipeout' bufnr(longfile)
     call delete(longfile)
@@ -186,8 +231,13 @@ try
     call assert_equal(winnr('$'), winnr())
     call assert_true(search('^? new dir/', 'w') > 0)
     normal! k
-    call feedkeys(' vj', 'xt')
-    call assert_equal('added.txt', expand('%:t'))
+    call feedkeys(' vJ', 'xt')
+    call CheckDiff('added.txt', [''])
+    diffupdate
+    call assert_match('F 1/4  Δ 1/1', gitreview#Progress())
+    call assert_equal(3, winnr('$'))
+    call feedkeys('q vJ', 'xt')
+    call assert_equal('edited.txt', expand('%:t'))
     call assert_false(&diff)
     call assert_equal(2, winnr('$'))
     call feedkeys(' vv', 'xt')
@@ -198,29 +248,35 @@ try
     call assert_equal(3, winnr('$'))
     call CheckStatus()
     call assert_equal(g:NERDTreeWinSize, winwidth(win_id2win(sidebar)))
-    call feedkeys("\<C-w>h vq", 'xt')
+    call feedkeys("\<C-w>hq", 'xt')
     call assert_false(&diff)
     call assert_equal('edited.txt', expand('%:t'))
     call assert_equal(2, winnr('$'))
     call feedkeys(' vv', 'xt')
     call assert_equal(sidebar, win_getid())
     call assert_equal(selected, line('.'))
-    " 原生 dv 仅决定本次方向，Space vD 才更新导航偏好。
-    call feedkeys(' vD vj', 'xt')
+    call feedkeys(' vD', 'xt')
+    call assert_equal('edited.txt', expand('%:t'))
+    call feedkeys('J', 'xt')
+    call assert_equal('gone.txt', expand('%:t'))
+    diffupdate
+    call assert_match('F 3/4  Δ 1/1', gitreview#Progress())
+    call assert_equal([''], getline(1, '$'))
+    call assert_false(filereadable('src/gone.txt'))
     call assert_notequal(winnr(), winnr('h'))
     let focus = win_getid()
     let windows = sort(gettabinfo(tabpagenr())[0].windows)
-    call feedkeys(' vD', 'xt')
+    call feedkeys('|', 'xt')
     call assert_equal(windows, sort(gettabinfo(tabpagenr())[0].windows))
     call assert_equal(focus, win_getid())
     call assert_equal('col', winlayout()[1][0][0])
     call assert_equal(1, &diff)
     call CheckStatus()
     call assert_equal(g:NERDTreeWinSize, winwidth(win_id2win(sidebar)))
-    call feedkeys("\<C-w>k vk", 'xt')
+    call feedkeys("\<C-w>kK", 'xt')
     call assert_equal('edited.txt', expand('%:t'))
     call assert_true(&diff)
-    call feedkeys(' vj', 'xt')
+    call feedkeys(' vJ', 'xt')
     call assert_equal(3, winnr('$'))
     call feedkeys(' vv', 'xt')
     call assert_equal(sidebar, win_getid())
@@ -237,20 +293,23 @@ try
     for id in panes
         call assert_true(getwinvar(id, '&diff'))
     endfor
-    call feedkeys(' vq', 'xt')
+    call feedkeys('q', 'xt')
     call assert_equal(1, winnr('$'))
     call assert_false(&diff)
     call feedkeys(' vv', 'xt')
     call assert_true(search('^M src/edited.txt$', 'w') > 0)
-    call feedkeys('dh vvq', 'xt')
+    call feedkeys(' vd vq', 'xt')
+    call assert_equal(2, winnr('$'))
     call assert_true(&diff)
-    call feedkeys(' vk', 'xt')
-    call assert_equal('added.txt', expand('%:t'))
-    call assert_false(&diff)
+    call feedkeys(' vq', 'xt')
+    call assert_true(&diff)
+    call feedkeys(' vK', 'xt')
+    call CheckDiff('added.txt', [''])
+    call feedkeys('q', 'xt')
     silent edit clean.txt
     vertical diffsplit src/edited.txt
     let manual = gettabinfo(tabpagenr())[0].windows
-    call feedkeys(' vv vj vk', 'xt')
+    call feedkeys(' vv vJ vK', 'xt')
     call assert_equal('fugitive', &ft)
     call feedkeys('q', 'xt')
     call assert_equal(manual, gettabinfo(tabpagenr())[0].windows)
@@ -262,7 +321,7 @@ try
     for id in manual
         call assert_true(getwinvar(id, '&diff'))
     endfor
-    call feedkeys(' vq', 'xt')
+    call feedkeys('q', 'xt')
     call assert_equal(manual, gettabinfo(tabpagenr())[0].windows)
     for id in manual
         call assert_false(getwinvar(id, '&diff'))
@@ -273,44 +332,42 @@ try
     let origin = win_getid()
     call feedkeys(' vd', 'xt')
     call assert_equal(1, winnr('$'))
-    call feedkeys(' vk', 'xt')
+    call feedkeys(' vK', 'xt')
     call assert_equal('新 name.txt', expand('%:t'))
-    call assert_true(&diff)
-    call feedkeys(' vj vk', 'xt')
+    call assert_false(&diff)
+    call feedkeys(' vJ vK', 'xt')
     call assert_equal('新 name.txt', expand('%:t'))
-    call feedkeys(' vj', 'xt')
+    call feedkeys(' vJ', 'xt')
     call assert_equal('added.txt', expand('%:t'))
     call assert_false(&diff)
     call assert_equal(1, winnr('$'))
     call feedkeys(' vd', 'xt')
-    call assert_equal('added.txt', expand('%:t'))
-    call assert_false(&diff)
-    call feedkeys(' vj', 'xt')
+    call CheckDiff('added.txt', [''])
+    call feedkeys(' vJ', 'xt')
     call CheckDiff('edited.txt', ['original'])
+    diffupdate
+    call assert_match('F 2/3  Δ', gitreview#Progress())
     call setline(1, 'unsaved')
     let edited = bufnr()
     call feedkeys(' vD', 'xt')
     call assert_equal('row', winlayout()[0])
-    call feedkeys(' vq vd', 'xt')
+    call feedkeys('J', 'xt')
     call assert_equal('row', winlayout()[0])
-    call feedkeys(' vj', 'xt')
-    call assert_equal('row', winlayout()[0])
-    call feedkeys(' vk', 'xt')
+    call feedkeys('K', 'xt')
     call assert_equal('unsaved', getline(1))
-    call feedkeys(' vD', 'xt')
+    call feedkeys('|', 'xt')
     call CheckDiff('edited.txt', ['original'])
-    call feedkeys(' vj', 'xt')
+    call feedkeys(' vJ', 'xt')
     call CheckDiff('新 name.txt', ['before'])
-    call feedkeys(' vj', 'xt')
-    call assert_equal('added.txt', expand('%:t'))
-    call assert_false(&diff)
-    call feedkeys(' vk', 'xt')
+    call feedkeys(' vJ', 'xt')
+    call CheckDiff('added.txt', [''])
+    call feedkeys(' vK', 'xt')
     call CheckDiff('新 name.txt', ['before'])
-    call feedkeys(' vk', 'xt')
+    call feedkeys(' vK', 'xt')
     call CheckDiff('edited.txt', ['original'])
     call assert_equal('unsaved', getline(1))
     call assert_equal(2, winnr('$'))
-    call feedkeys("\<C-w>k vq", 'xt')
+    call feedkeys("\<C-w>kq", 'xt')
     call assert_false(&diff)
     call assert_equal(edited, bufnr())
     call assert_equal('unsaved', getline(1))
@@ -337,7 +394,7 @@ try
     call assert_true(search('clean.txt', 'nw') > 0)
     call assert_equal(tree, bufnr())
     call assert_equal(['unsaved'], getbufline(edited, 1))
-    call feedkeys('q vq vv', 'xt')
+    call feedkeys('qq vv', 'xt')
     let firstSide = win_getid()
     wincmd p
     execute 'hide edit ' .. fnameescape($REVIEW_TEST .. '/other/demo.txt')
@@ -358,6 +415,74 @@ VIM
 run_vim check
 cat "$tmp/result"
 test ! -s "$tmp/result"
+# :Ds 只收起自己创建的窗口，不要求文件位于 Git 仓库内。
+mkdir "$tmp/plain"
+cp hunks.txt "$tmp/plain/clean.txt"
+sed '5s/$/ changed/;30s/$/ changed/' hunks.txt > "$tmp/plain/other file.txt"
+cat > "$tmp/ds.vim" <<'VIM'
+set nomore noautowriteall noautowrite
+try
+    split
+    let windows = gettabinfo(tabpagenr())[0].windows
+    let origin = win_getid()
+    call assert_equal(0, exists(':Vds'))
+    call assert_equal(0, exists(':DiffOrig'))
+    call setline(5, 'not saved')
+    Ds
+    call assert_equal(origin, win_getid())
+    call assert_true(&diff)
+    call assert_true(&modified)
+    call assert_equal('not saved', getline(5))
+    call assert_equal('5', readfile('clean.txt')[4])
+    let snapshot = winbufnr(winnr('k'))
+    call assert_equal(readfile('clean.txt'), getbufline(snapshot, 1, '$'))
+    call assert_false(getbufvar(snapshot, '&modifiable'))
+    call feedkeys('|', 'xt')
+    wincmd p
+    call feedkeys('q', 'xt')
+    call assert_false(bufexists(snapshot))
+    call assert_equal(windows, gettabinfo(tabpagenr())[0].windows)
+    call assert_equal(origin, win_getid())
+    call assert_equal('not saved', getline(5))
+    edit!
+    for side in ['other', 'origin']
+        Ds other\ file.txt
+        let other = bufnr()
+        call assert_equal(win_screenpos(0)[1], win_screenpos(win_id2win(origin))[1])
+        call assert_true(&diff)
+        call assert_equal('other file.txt', expand('%:t'))
+        diffupdate
+        normal! gg
+        call feedkeys('jjk', 'xt')
+        call assert_equal(5, line('.'))
+        call setline(5, 'unsaved ' .. side)
+        if side == 'origin'
+            call feedkeys('|', 'xt')
+            call win_gotoid(origin)
+        endif
+        call feedkeys('q', 'xt')
+        call assert_equal(origin, win_getid())
+        call assert_equal(windows, gettabinfo(tabpagenr())[0].windows)
+        call assert_false(&diff)
+        call assert_true(getbufvar(other, '&modified'))
+        call assert_equal(['unsaved ' .. side], getbufline(other, 5))
+    endfor
+    execute 'bwipeout!' other
+catch
+    call add(v:errors, v:exception .. ' at ' .. v:throwpoint)
+endtry
+call writefile(v:errors, $REVIEW_TEST .. '/ds-result')
+qa!
+VIM
+(cd "$tmp/plain" && run_vim ds)
+cat "$tmp/ds-result"
+test ! -s "$tmp/ds-result"
+echo 'Ds tests passed'
+echo 'lite test did not finish' > "$tmp/ds-result"
+(cd "$tmp/plain" && TERM=xterm-256color timeout 15 script -qec 'stty rows 40 cols 160; vim -u "$XDG_CONFIG_HOME/vim/lite.vimrc" -i NONE -n -S "$REVIEW_TEST/ds.vim" clean.txt' /dev/null >/dev/null)
+cat "$tmp/ds-result"
+test ! -s "$tmp/ds-result"
+echo 'Lite Ds tests passed'
 # Run each :quit case in a separate Vim. A successful final :quit never returns.
 cat > "$tmp/quit.vim" <<'VIM'
 set nomore noautowriteall noautowrite

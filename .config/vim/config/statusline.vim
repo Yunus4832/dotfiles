@@ -48,7 +48,7 @@ def! g:ReviewStatus(builder: any, context: dict<any>): number
         setwinvar(w, '&statusline', edge .. '%#airline_c# Files %= gd 过滤  d 比较  ? 帮助 ')
         return -1
     elseif getbufvar(context.bufnr, 'fugitive_type', '') ==# 'index'
-        setwinvar(w, '&statusline', edge .. '%#airline_c# Git %= = 展开  Space vj/vk 切换 ')
+        setwinvar(w, '&statusline', edge .. '%#airline_c# Git %= = 展开  Space vJ/vK 切换 ')
         return -1
     endif
     var beside = BesideSidebar(w)
@@ -73,6 +73,7 @@ def! g:ReviewStatus(builder: any, context: dict<any>): number
         builder.add_section('airline_a', (left ? '' : ' ') .. DiffLabel(bufname(context.bufnr)) .. ' ')
         builder.add_section_spaced('airline_c', '%<%t%{&modified ? " [+]" : ""}')
         builder.split()
+        builder.add_raw('%{gitreview#Progress()}')
         builder.add_section('airline_z', ' ' .. g:airline_symbols.linenr .. ' %l/%L' .. (right ? '' : ' '))
         if right
             builder.add_raw('%#EditorEdge#█')
@@ -89,7 +90,9 @@ def! g:ReviewStatus(builder: any, context: dict<any>): number
 enddef
 
 def DiffLabel(name: string): string
-    if name !~# '^fugitive:'
+    if name =~# '^disk://\d\+/'
+        return 'DISK'
+    elseif name !~# '^fugitive:'
         return 'WORK'
     endif
     var rev = matchstr(name, '\C^fugitive://.\{-}//\zs\x\+\ze/')
@@ -126,5 +129,6 @@ enddef
 augroup ReviewAirline
     autocmd!
     autocmd VimEnter * SetupReviewAirline()
+    autocmd DiffUpdated * gitreview#UpdateHunks()
     autocmd OptionSet diff if exists(':AirlineRefresh') == 2 | call airline#update_statusline() | endif
 augroup END

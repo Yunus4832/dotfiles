@@ -1,8 +1,5 @@
 vim9script
 
-# 仅在当前 Vim 进程中记忆。Fugitive 侧栏和直接比较共用这个选择。
-var vertical = false
-
 # 每次操作只读一次状态，过滤节点时只查表。-z 的重命名记录先给新路径。
 export def Changes(dir: string): dict<any>
     var root = trim(system('git -C ' .. shellescape(dir) .. ' rev-parse --show-toplevel'))
@@ -32,7 +29,7 @@ export def Changes(dir: string): dict<any>
         if getftype(path) !=# 'file'
             continue
         endif
-        files[path] = xy == '??' || xy[0] == 'A' ? '' : old
+        files[path] = old
         while path != root && !has_key(paths, path)
             paths[path] = true
             path = fnamemodify(path, ':h')
@@ -73,21 +70,21 @@ def ReviewPair(panes: list<number> = DiffWindows()): list<number>
     return keep == panes[1] ? [panes[1], panes[0]] : panes
 enddef
 
+# 从当前窗口布局判断分栏方向，不在不同标签页或审阅之间共享状态。
+def IsVertical(panes: list<number>): bool
+    return len(panes) == 2
+        && win_screenpos(win_id2win(panes[0]))[1] != win_screenpos(win_id2win(panes[1]))[1]
+enddef
+
+def Layout(panes: list<number>, vertical: bool)
+    if len(panes) == 2 && IsVertical(panes) != vertical
+        win_splitmove(panes[0], panes[1], {vertical: vertical, rightbelow: false})
+    endif
+enddef
+
 export def ToggleLayout()
-    var pair = ReviewPair()
-    if empty(pair)
-        if !&diff
-            vertical = !vertical
-            echo vertical ? 'Diff：左右分栏' : 'Diff：上下分栏'
-        endif
-        return
-    endif
-    # 移动现有窗口，保留暂存区、未保存的内容和当前焦点。
-    var [work, base] = pair
-    var toVertical = win_screenpos(win_id2win(work))[1] == win_screenpos(win_id2win(base))[1]
-    if win_splitmove(base, work, {vertical: toVertical, rightbelow: false}) == 0
-        vertical = toVertical
-    endif
+    var panes = DiffWindows()
+    Layout(panes, !IsVertical(panes))
 enddef
 
 export def Close()
@@ -97,9 +94,21 @@ export def Close()
         if win_gotoid(pair[0])
             fugitive#DiffClose()
         endif
-    elseif !empty(panes)
-        # 手动比较或多方合并只关闭 Diff 模式，保留所有文件窗口。
-        diffoff!
+        return
+    endif
+    # 只收起 :Ds 新开的对照窗。原有分栏、多方合并以及已换文件的窗口都保留。
+    var split = get(t:, 'diffSplit', {})
+    unlet! t:diffSplit
+    diffoff!
+    if empty(split) || len(panes) != 2 || index(panes, split.origin) < 0 || index(panes, split.other) < 0
+        return
+    endif
+    var buf = winbufnr(split.other)
+    if split.buffers == [winbufnr(split.origin), buf] && win_gotoid(split.origin)
+        execute ':' .. win_id2win(split.other) .. 'hide'
+        if bufexists(buf) && getbufvar(buf, '&modified')
+            echo '对照文件的修改已保留在缓冲区 ' .. buf
+        endif
     endif
 enddef
 
@@ -108,7 +117,7 @@ def CanReview(): bool
     if empty(panes) || !empty(ReviewPair(panes))
         return true
     endif
-    echo '请先用 Space vq 退出当前 Diff'
+    echo '请先在比较窗口按 q 退出 Diff'
     return false
 enddef
 
@@ -116,23 +125,73 @@ def IsBinary(path: string): bool
     return index(readblob(path, 0, 8192), 0) >= 0
 enddef
 
-# 最多走一圈，避免遇到二进制文件后一直停在同一个位置。
-def NextPath(files: dict<string>, path: string, step: number): string
-    var order = sort(keys(files))
+# 在切换文件时确定顺序，状态栏重绘不访问 Git 或工作区文件。
+def NextPath(order: list<string>, path: string, step: number): string
     var i = index(order, path)
     if i < 0 && step < 0
         i = 0
     endif
     for _ in order
         i = (i + step + len(order)) % len(order)
-        if !IsBinary(order[i])
+        if filereadable(order[i]) && !IsBinary(order[i])
             return order[i]
         endif
     endfor
     return ''
 enddef
 
-def Compare(path: string, old: string)
+# Vim 更新 Diff 时计算一次，两侧分别记录差异块起始行。纯删除可落在 EOF 之后。
+export def UpdateHunks()
+    var panes = DiffWindows()
+    if len(panes) != 2
+        unlet! t:reviewDiff t:diffSplit
+        return
+    endif
+    var [a, b] = mapnew(panes, (_, id) => winbufnr(id))
+    var key = [panes, a, b, getbufvar(a, 'changedtick'), getbufvar(b, 'changedtick'), &diffopt]
+    if exists('t:reviewDiff') && t:reviewDiff.key == key
+        return
+    endif
+    var opts: dict<any> = {output: 'indices'}
+    for flag in split(&diffopt, ',')
+        if index(['indent-heuristic', 'iblank', 'icase', 'iwhite', 'iwhiteall', 'iwhiteeol'], flag) >= 0
+            opts[flag] = true
+        elseif flag =~# '^algorithm:'
+            opts.algorithm = { [split(flag, ':')[1]]: true }
+        endif
+    endfor
+    var before = getbufline(a, 1, '$')
+    var after = getbufline(b, 1, '$')
+    var hunks = diff(before, after, opts)
+    var starts: dict<list<number>> = {}
+    starts[panes[0]] = mapnew(hunks, (_, h) => min([h.from_idx + 1, len(before)]))
+    starts[panes[1]] = mapnew(hunks, (_, h) => min([h.to_idx + 1, len(after)]))
+    var path = ''
+    if bufname(a) =~# '^fugitive:' || bufname(b) =~# '^fugitive:'
+        path = fugitive#Real(bufname(b))
+    endif
+    t:reviewDiff = {key: key, starts: starts, path: path, fallback: panes[1]}
+enddef
+
+export def Progress(): string
+    if !&diff || !exists('t:reviewDiff') || !has_key(t:reviewDiff.starts, win_getid())
+        return ''
+    endif
+    # 插入和删除会让两侧行号错开，统一以焦点窗为准。侧栏获焦时取第二窗。
+    var id = exists('g:actual_curwin') ? str2nr(g:actual_curwin) : win_getid()
+    if !has_key(t:reviewDiff.starts, id)
+        id = t:reviewDiff.fallback
+    endif
+    var starts = t:reviewDiff.starts[id]
+    var pos = line('.', id)
+    var next = indexof(starts, (_, start) => start > pos)
+    var files = get(t:, 'reviewFiles', {})
+    var file = get(files, t:reviewDiff.path, 0)
+    var prefix = file > 0 ? printf('F %d/%d  ', file, len(files)) : ''
+    return prefix .. printf('Δ %d/%d ', next < 0 ? len(starts) : next, len(starts))
+enddef
+
+def OpenPath(path: string, old: string, compare: bool, vertical: bool)
     if &ft ==# 'nerdtree'
         wincmd p
     endif
@@ -146,14 +205,14 @@ def Compare(path: string, old: string)
     if expand('%:p') !=# path
         execute 'silent keepalt hide buffer' bufadd(path)
     endif
-    if !empty(old)
+    if compare
         var work = win_getid()
         execute 'silent leftabove' (vertical ? 'Gvdiffsplit' : 'Ghdiffsplit') fnameescape('HEAD:' .. old)
         win_gotoid(work)
     endif
 enddef
 
-def Review(file: string, step: number)
+def Review(file: string, step: number, vertical: bool)
     if !exists(':Ghdiffsplit')
         echo '请先安装 vim-fugitive'
         return
@@ -171,8 +230,10 @@ def Review(file: string, step: number)
     if empty(changes)
         return
     endif
+    var compare = step == 0 || &diff || &ft ==# 'nerdtree'
+    var order = sort(keys(changes.files))
     if step != 0
-        path = NextPath(changes.files, path, step)
+        path = NextPath(order, path, step)
         if empty(path)
             echo '没有可打开的变更文件'
             return
@@ -184,12 +245,27 @@ def Review(file: string, step: number)
         echo '二进制文件不作文本比较'
         return
     endif
-    Compare(path, changes.files[path])
+    # 侧栏已有自己的文件顺序（含删除项），普通编辑跳转不能覆盖它。
+    if compare && Sidebar(g:FugitiveGitDir()) == 0
+        t:reviewFiles = {}
+        for f in order
+            if filereadable(f) && !IsBinary(f)
+                t:reviewFiles[f] = len(t:reviewFiles) + 1
+            endif
+        endfor
+    endif
+    OpenPath(path, changes.files[path], compare, vertical)
 enddef
 
-export def Open(file: string = '')
-    if CanReview()
-        Review(file, 0)
+export def Open(file: string = '', vertical: bool = false)
+    if &diff
+        Layout(DiffWindows(), vertical)
+    elseif CanReview()
+        if get(b:, 'fugitive_type', '') ==# 'index'
+            execute vertical ? 'normal dv' : 'normal dh'
+        else
+            Review(file, 0, vertical)
+        endif
     endif
 enddef
 
@@ -197,17 +273,17 @@ export def Move(step: number)
     if !CanReview()
         return
     endif
-    # 有侧栏时沿用 Fugitive 的列表顺序和暂存区、工作区语义。
-    var sidebar = exists(':Git') == 2 ? Sidebar(g:FugitiveGitDir()) : 0
+    # 从编辑区跳文件不改变布局。只有在比较或操作 Git 栏时才按侧栏导航。
+    var inReview = &diff || get(b:, 'fugitive_type', '') ==# 'index'
+    var sidebar = inReview ? Sidebar(g:FugitiveGitDir()) : 0
+    var vertical = inReview && IsVertical(DiffWindows())
     if sidebar == 0 || !win_gotoid(sidebar)
-        Review('', step)
+        Review('', step, vertical)
         return
     endif
     normal! 0
     if search('^[A-Z?] .*[^/]$', step > 0 ? 'w' : 'bw') == 0
         echo '没有可打开的变更文件'
-    elseif getline('.') =~# '^[?A] '
-        execute "normal \<CR>"
     else
         execute vertical ? 'normal dv' : 'normal dh'
     endif
