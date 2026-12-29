@@ -112,15 +112,19 @@ if command -v yazi >/dev/null; then
     }
 fi
 
-# emacs aliases
-if command -v emacs > /dev/null; then
-    # emacs editor
-    alias emacs="emacs -nw"
-    # todo list
-    # Escape the command name so the `emacs` alias does not add a second -nw.
-    alias todo='\emacs -nw --eval "(find-file (locate-user-emacs-file \"org/todo-list.org\"))"'
-    # lite emacs
-    alias lemacs='\emacs -nw -q --eval "(load (locate-user-emacs-file \"lite-emacs.el\"))"'
+# editor aliases
+if command -v emacs >/dev/null; then
+    alias emacs='emacs -nw'
+    if [[ -d "${XDG_CONFIG_HOME:-$HOME/.config}/emacs/org" ]]; then
+        alias todo='\emacs -nw "${XDG_CONFIG_HOME:-$HOME/.config}/emacs/org/todo-list.org"'
+    fi
+    if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/emacs/lite-emacs.el" ]]; then
+        alias lemacs='\emacs -nw -q --load "${XDG_CONFIG_HOME:-$HOME/.config}/emacs/lite-emacs.el"'
+    fi
+fi
+
+if command -v vim >/dev/null && [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/vim/lite.vimrc" ]]; then
+    alias lvim='vim -u "${XDG_CONFIG_HOME:-$HOME/.config}/vim/lite.vimrc"'
 fi
 
 # xh aliases
@@ -129,14 +133,6 @@ if command -v xh >/dev/null; then
     alias hpp="xh post"
     alias hpgv="xh -v get"
     alias hppv="xh -v post"
-fi
-
-# vim aliases
-if command -v vim >/dev/null; then
-    # disable coc
-    alias cvim="OSTYPE=msys vim"
-    # lite vim
-    alias lvim='vim -u "${XDG_CONFIG_HOME:-$HOME/.config}/vim/lite.vimrc"'
 fi
 
 # git extension alias
