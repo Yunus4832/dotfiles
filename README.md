@@ -2,15 +2,13 @@
 
 配置文件仓库。仓库是配置的唯一来源：修改仓库中的文件，再部署到程序配置目录。部署后的手工修改是临时的，下次部署会被覆盖。
 
-Vim 配置以近期 Vim 9.2 为维护基线，要求包含 `+terminal`；完整配置还需要原生补全与菜单边框功能，并在启动入口统一检查。`lvim` 是无插件的轻量配置，不作为旧版本兼容配置。非滚动发行版建议编译安装近期版本及配套 runtime。完整配置保留 coc／原生补全、fzf／原生选择器及 Python、剪贴板等环境适配，不再维护 ctrlp、AutoComplPop 等旧版回退。
-
 ## 快速开始
 
 ```bash
 git clone https://github.com/yunus/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ./bin/cctl ls
-./bin/cctl apply vim
+./bin/cctl apply foot
 ```
 
 `cctl` 是配置管理脚本。配置部署可在不同发行版上运行。系统有 pacman 时，会检查配置项的依赖包；缺少依赖时显示包名及安装命令，并跳过该项。没有 pacman 时不检查这些包名。
@@ -23,7 +21,7 @@ cd ~/dotfiles
 ./bin/cctl ls --tsv                               # 强制使用制表符分隔的原始格式
 ./bin/cctl apply foot                             # 部署指定的通用配置项
 ./bin/cctl update foot                            # apply 的别名；仓库 → 配置目录
-./bin/cctl apply vim                              # 部署到 ~/.config/vim
+./bin/cctl restore vim-config emacs-config        # 从独立仓库部署编辑器配置
 ./bin/cctl apply --all                            # 部署全部注册的配置项
 ./bin/cctl restore --list                         # 自动发现还原项，标记本机成功记录
 ./bin/cctl restore blender freecad                # 按需还原多个独立应用
@@ -182,7 +180,9 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 
 `cctl hook` 将脚本复制到 `.cctl/hooks/` 并注册到配置项。脚本的参数、执行顺序、失败行为和示例见 [Hook 编写协议](docs/hooks.md)。
 
-`cctl apply vim` 将配置和 vim-plug 部署到 `~/.config/vim`。如果设置了其他 `XDG_CONFIG_HOME`，Vim 会在该目录下查找 `vim/vimrc`，可在 `.cctl/entries` 中把部署目标填写为对应的路径。从旧布局迁移时，备份并移开旧的 `~/.vimrc` 或 `~/.vim/vimrc`，它们的加载优先级更高。Vim 读取 XDG 的 `vimrc` 后会用该目录查找用户运行文件，旧 `~/.vim/` 中自己添加的语法、文件类型检测或其他运行文件也应迁过去。若有 `~/.vimrc.patch`，把补丁迁到新配置目录并将补丁内的目标文件改为 `vimrc`。进 Vim 后用 `:PlugInstall` 安装插件，用 `:PlugUpdate` 更新。vim-plug 在此布局下默认把插件放在配置目录里的 `plugged/`，重新部署配置会保留该目录。
+编辑器配置由独立仓库管理。运行 `cctl restore vim-config emacs-config` 可一次部署两项，也可只指定其中一项。每次都会联网浅克隆默认分支，执行仓库的 `deploy.sh`，退出时清理临时目录。不会读取或修改本地开发仓库。离线时可直接运行本地源码中的 `./deploy.sh`。
+
+目标是 `${XDG_CONFIG_HOME:-$HOME/.config}` 下的 `vim/` 和 `emacs/`。部署覆盖同名文件，保留其他文件，不应用 cctl 补丁。旧的 `~/.vimrc`、`~/.vim/vimrc`、`~/.emacs.el`、`~/.emacs` 或 `~/.emacs.d` 可能优先生效。迁移前请退出编辑器，备份旧配置，迁移 Org 等个人数据并移开旧入口。Vim 首次使用可运行 `:PlugInstall`。
 
 还原和配置部署分开执行。`restore` 按参数顺序运行 [对应脚本](.cctl/restore/)，由脚本判断适用的发行版。新增脚本请参阅 [Restore 脚本协议](docs/restore.md)。
 
@@ -202,7 +202,6 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 | 类别     | 软件                 | 说明                         |
 |----------|----------------------|------------------------------|
 | Shell    | `zsh`                | oh-my-zsh 配置               |
-| 编辑器   | `vim`                | 插件化配置                   |
 | 编辑器   | `ideavim`            | JetBrains IdeaVim 配置       |
 | 终端复用 | `tmux`               | 终端会话管理                 |
 | 版本管理 | `git`                | 全局 Git 配置                |

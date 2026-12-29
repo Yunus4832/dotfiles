@@ -40,4 +40,4 @@ if [ ! -f "$dest/ui/index.html" ]; then
 fi
 ```
 
-实际脚本可参考 [Mihomo 后置 hook](../.cctl/hooks/mihomo-post.sh)、[Vim 前置 hook](../.cctl/hooks/vim-pre.sh) 和 [Vim 后置 hook](../.cctl/hooks/vim-post.sh)。
+实际脚本可参考 [Mihomo 后置 hook](../.cctl/hooks/mihomo-post.sh)。

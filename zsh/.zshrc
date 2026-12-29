@@ -118,9 +118,9 @@ if command -v emacs > /dev/null; then
     alias emacs="emacs -nw"
     # todo list
     # Escape the command name so the `emacs` alias does not add a second -nw.
-    alias todo="\emacs -nw $HOME/.emacs.d/org/todo-list.org"
+    alias todo='\emacs -nw --eval "(find-file (locate-user-emacs-file \"org/todo-list.org\"))"'
     # lite emacs
-    alias lemacs="emacs -nw -q --load $HOME/.emacs.d/lite-emacs.el"
+    alias lemacs='\emacs -nw -q --eval "(load (locate-user-emacs-file \"lite-emacs.el\"))"'
 fi
 
 # xh aliases
@@ -136,7 +136,7 @@ if command -v vim >/dev/null; then
     # disable coc
     alias cvim="OSTYPE=msys vim"
     # lite vim
-    alias lvim='vim -u "$HOME/.config/vim/lite.vimrc"'
+    alias lvim='vim -u "${XDG_CONFIG_HOME:-$HOME/.config}/vim/lite.vimrc"'
 fi
 
 # git extension alias

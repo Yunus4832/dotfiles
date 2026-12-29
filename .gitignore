@@ -1,5 +1,4 @@
 .update-package-cache
-/.config/vim/plugged/
 
 # Device-specific display layouts and local overrides
 /.config/niri/outputs.kdl
