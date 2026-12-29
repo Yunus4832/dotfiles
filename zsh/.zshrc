@@ -4,6 +4,10 @@ export ZSH="$HOME/.oh-my-zsh"
 # path to custom configuration
 export CONFIG="$HOME/.config"
 
+# Keep completion dumps out of HOME on older Oh My Zsh versions too.
+ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh"
+ZSH_COMPDUMP="$ZSH_CACHE_DIR/.zcompdump-${HOST%%.*}-$ZSH_VERSION"
+
 # theme
 ZSH_THEME="half-life"
 

@@ -58,7 +58,7 @@ cmd_complete() {
 #compdef cctl
 if ! (( $+functions[compdef] )); then
   autoload -Uz compinit
-  compinit -i
+  compinit -i -D
 fi
 _cctl_names() {
   local -a names
