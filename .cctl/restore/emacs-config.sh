@@ -1,2 +1,8 @@
 #!/usr/bin/env bash
-restore_git_deploy https://github.com/Yunus4832/.emacs.d.git
+set -euo pipefail
+
+checkout=$(mktemp -d)
+trap 'rm -rf -- "$checkout"' EXIT
+git clone --depth=1 --single-branch -- https://github.com/Yunus4832/.emacs.d.git "$checkout"
+cd -- "$checkout"
+./deploy.sh

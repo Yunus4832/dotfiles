@@ -99,13 +99,3 @@ cmd_restore() {
         return 1
     fi
 }
-
-# Run the repository's own deployment without retaining a working tree.
-restore_git_deploy() (
-    local checkout
-    checkout=$(mktemp -d)
-    trap 'rm -rf -- "$checkout"' EXIT
-    git clone --depth=1 --single-branch -- "$1" "$checkout"
-    cd -- "$checkout"
-    ./deploy.sh
-)

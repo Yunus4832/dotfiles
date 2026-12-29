@@ -71,8 +71,8 @@ cctl restore vlc
 
 正常执行到末尾时，脚本重新检查清单，将仍缺少的包（含主动跳过的包）逐行写入 `${XDG_STATE_HOME:-~/.local/state}/cctl/archlinux-skipped` 并返回 1。全部满足时清空记录并返回 0。记录只供查看，下次直接执行 `cctl restore archlinux` 会重试缺包。
 
-## 独立配置仓库
+## 编辑器配置
 
-还原项也可以部署独立项目的配置。`restore_git_deploy URL` 使用 Git 将默认分支浅克隆到临时目录，在仓库根目录执行可执行文件 `./deploy.sh`，并在退出时清理目录。仅注册信任的仓库。每次显式还原都获取最新版本，拉取失败时不执行部署。部署脚本负责目标路径、重复运行和数据保护，失败时已写入的文件不会自动回滚。
+Arch 基线安装 Vim 和 Emacs。运行 `cctl restore vim-config emacs-config` 单独部署配置，也可以只指定其中一项。`apply --all` 不包含这两项。
 
-`vim-config` 和 `emacs-config` 使用这个函数。编辑器本身由 Arch 基线安装，配置需单独执行 `cctl restore vim-config emacs-config`，不参与 `apply --all`。
+[vim-config.sh](../.cctl/restore/vim-config.sh) 和 [emacs-config.sh](../.cctl/restore/emacs-config.sh) 各自将对应仓库的默认分支浅克隆到临时目录，运行仓库中的 `./deploy.sh`，退出时清理临时目录。克隆失败时不会执行部署。部署失败时已写入的文件不会自动回滚。
