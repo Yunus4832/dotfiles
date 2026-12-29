@@ -10,12 +10,14 @@ ZSH_THEME="half-life"
 # plugins
 plugins=(
     git
-    fzf
     sudo
     extract
     copypath
     colored-man-pages
 )
+if (( $+commands[fzf] )); then
+    plugins+=(fzf)
+fi
 
 # disable annoying auto update
 export DISABLE_AUTO_UPDATE="true"
