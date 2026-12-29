@@ -7,7 +7,7 @@ export HOME="$tmp/home" TMPDIR="$tmp/clone area" XDG_STATE_HOME="$tmp/state"
 export GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
 mkdir -p "$HOME" "$TMPDIR"
 git config --global url."file://$tmp/".insteadOf https://github.com/Yunus4832/
-for name in vim-config .emacs.d; do
+for name in vim-config emacs-config; do
     repo="$tmp/$name.git"
     git init -q "$repo"
     cat > "$repo/deploy.sh" <<'DEPLOY'
@@ -26,7 +26,7 @@ DEPLOY
 done
 ./bin/cctl restore vim-config emacs-config
 ./bin/cctl restore vim-config
-diff -u <(printf '%s\n' vim-config .emacs.d vim-config) "$HOME/log"
+diff -u <(printf '%s\n' vim-config emacs-config vim-config) "$HOME/log"
 [[ -z $(ls -A "$TMPDIR") ]]
 ./bin/cctl restore --forget vim-config
 if FAIL_DEPLOY=1 ./bin/cctl restore vim-config; then exit 1; fi
