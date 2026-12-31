@@ -6,7 +6,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 export HOME="$tmp/home" TMPDIR="$tmp/clone area" XDG_STATE_HOME="$tmp/state"
 export GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
 mkdir -p "$HOME" "$TMPDIR"
-git config --global url."file://$tmp/".insteadOf https://github.com/Yunus4832/
+git config --global url."file://$tmp/".insteadOf https://gitee.com/Yunus0712/
 for name in vim-config emacs-config; do
     repo="$tmp/$name.git"
     git init -q "$repo"

@@ -180,7 +180,7 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 
 `cctl hook` 将脚本复制到 `.cctl/hooks/` 并注册到配置项。脚本的参数、执行顺序、失败行为和示例见 [Hook 编写协议](docs/hooks.md)。
 
-编辑器配置由独立仓库管理。运行 `cctl restore vim-config emacs-config` 可一次部署两项，也可只指定其中一项。每次都会联网浅克隆默认分支，执行仓库的 `deploy.sh`，退出时清理临时目录。不会读取或修改本地开发仓库。离线时可直接运行本地源码中的 `./deploy.sh`。
+编辑器配置由独立仓库管理。运行 `cctl restore vim-config emacs-config` 可一次部署两项，也可只指定其中一项。每次都会从 Gitee 浅克隆默认分支，执行仓库的 `deploy.sh`，退出时清理临时目录。不会读取或修改本地开发仓库。离线时可直接运行本地源码中的 `./deploy.sh`。
 
 目标是 `${XDG_CONFIG_HOME:-$HOME/.config}` 下的 `vim/` 和 `emacs/`。部署覆盖同名文件，保留其他文件，不应用 cctl 补丁。旧的 `~/.vimrc`、`~/.vim/vimrc`、`~/.emacs.el`、`~/.emacs` 或 `~/.emacs.d` 可能优先生效。迁移前请退出编辑器，备份旧配置，迁移 Org 等个人数据并移开旧入口。Vim 首次使用可运行 `:PlugInstall`。
 
