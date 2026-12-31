@@ -52,7 +52,6 @@ cctl restore graphics-dev   # 一起还原 GLFW、GLM 和 OpenAL
 cctl restore github-cli     # gh
 cctl restore kubectl
 cctl restore ttyper
-cctl restore vlc
 ```
 
 这些还原项使用 pacman。组合项会逐个检查软件包，全部满足后才写入一份本机记录。中途失败后可直接重试，已安装的包会跳过。
@@ -60,6 +59,8 @@ cctl restore vlc
 `cctl restore sqlmux` 通过 paru 安装 `sqlmux-bin`，已安装时只登记本机记录。连接信息、密码和查询历史由各设备自行管理。
 
 ## Arch Linux 部分还原
+
+基础清单显式列出日常直接使用的工具，即使其他软件已依赖它们。例如，Celluloid 用于图形界面播放，mpv 用于命令行播放，FFmpeg 用于音视频处理。其余依赖由包管理器解析。
 
 基础清单包含 .NET SDK、OpenJDK 21、Clang 和 CMake。Rider、Android SDK、NDK、模拟器及 .NET Android 工作负载按需单独安装。还原只补齐缺失的依赖，不锁定版本，也不会卸载清单外的软件。
 

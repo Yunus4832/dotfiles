@@ -25,6 +25,9 @@ bookokrat-bin
 desktop-file-utils
 xdg-utils
 imv
+ffmpeg
+mpv
+celluloid
 file-roller
 7zip
 zip
