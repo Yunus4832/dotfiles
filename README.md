@@ -187,6 +187,7 @@ Niri 26.04 起，公共配置可选加载本机的 `~/.config/niri/outputs.kdl`�
 还原和配置部署分开执行。`restore` 按参数顺序运行 [对应脚本](.cctl/restore/)，由脚本判断适用的发行版。新增脚本请参阅 [Restore 脚本协议](docs/restore.md)。
 
 - `cctl restore archlinux` 使用 pacman 和 paru 补齐 [Arch Linux 基础软件包](asset/archlinux/packages)。可用 `CCTL_RESTORE_SKIP="dtach fcitx5-cn-meta" cctl restore archlinux` 临时跳过指定包。详见[部分还原与缺包记录](docs/restore.md#arch-linux-部分还原)。
+- `cctl restore lantransfer` 从独立仓库安装或更新 `lanclip`、`lanfile` 和 `lantransferd`，需要 Python 3.9 或更高版本。只在提供服务的电脑上执行 `systemctl --user enable --now lantransferd`。更新后手动重启服务会清空临时文本和文件。仅在可信局域网内使用。
 - `cctl restore oh-my-zsh` 适用于各发行版。缺少 Oh My Zsh 时运行 [安装脚本](asset/oh-my-zsh/oh-my-zsh-install.sh)，保留现有 `.zshrc` 和默认 shell。之后可用 `cctl apply zsh` 部署仓库的 `.zshrc`。
 
 选装软件按设备单独执行还原。成功记录和审计忽略项只保存在本机，详情见[还原项协议](docs/restore.md)和[软件审计](docs/audit.md)。未管理的软件仍可能在使用，请先核对用途。
